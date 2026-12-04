@@ -129,12 +129,9 @@ jobs:
           docker run --rm "$TEST_IMAGE" --version
 
           container=deepseek-harness-smoke
-          secure_container=deepseek-harness-secure-default
           cleanup() {
-            for candidate in "$secure_container" "$container"; do
-              docker logs "$candidate" 2>/dev/null || true
-              docker rm --force "$candidate" >/dev/null 2>&1 || true
-            done
+            docker logs "$container" 2>/dev/null || true
+            docker rm --force "$container" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
@@ -160,6 +157,21 @@ jobs:
             echo "CLI reported ${reported_version}, expected ${{ steps.settings.outputs.dsh_version }}" >&2
             exit 1
           fi
+
+          # Verify runtime toolset, excluded privileged/build tools, persistence symlink, and pre-installed plugin.
+          docker run --rm "$TEST_IMAGE" bash -euo pipefail -c '
+            for bin in curl wget jq unzip zip sqlite3 python3 pip3 uv uvx rg git ssh ps ss dig nc vi less file; do
+              command -v "$bin" >/dev/null
+            done
+            for forbidden in sudo gcc g++; do
+              if command -v "$forbidden" >/dev/null 2>&1; then
+                echo "Unexpected binary present in runtime image: $forbidden" >&2
+                exit 1
+              fi
+            done
+            test "$(readlink /home/node/.ssh)" = "/home/node/.dsh/.ssh"
+            dsh plugin --profile web list | grep -q "dsh-web-password-auth"
+          '
 
           # Upstream 0.2.0 requires browser authentication: `dsh web` prints a
           # launch-token URL at startup, and exchanging the token mints an
@@ -202,44 +214,9 @@ jobs:
           }
 
           docker run --detach \
-            --name "$secure_container" \
-            --publish 127.0.0.1::3080 \
-            --env DSH_TRUSTED_HOSTS=dsh-smoke.example \
-            "$TEST_IMAGE"
-          wait_until_healthy "$secure_container"
-          secure_port=$(docker port "$secure_container" 3080/tcp | awk -F: 'NR == 1 { print $NF }')
-          secure_jar=$(mktemp)
-          mint_cookie "$secure_port" dsh-smoke.example "$secure_container" "$secure_jar"
-
-          secure_status=$(rpc_status "$secure_jar" "$secure_port" dsh-smoke.example settings/describe)
-          if [[ "$secure_status" != "403" ]]; then
-            echo "Remote configuration was not secure by default: HTTP $secure_status" >&2
-            exit 1
-          fi
-
-          # Fail-closed: endpoints outside the provider configuration plane stay
-          # loopback-only for trusted hosts, even when authenticated.
-          unlisted_status=$(rpc_status "$secure_jar" "$secure_port" dsh-smoke.example agentPresets/list)
-          if [[ "$unlisted_status" != "403" ]]; then
-            echo "Non-configuration endpoint was exposed remotely: HTTP $unlisted_status" >&2
-            exit 1
-          fi
-
-          # Loopback keeps full access, including endpoints closed to remotes.
-          loopback_jar=$(mktemp)
-          mint_cookie "$secure_port" 127.0.0.1 "$secure_container" "$loopback_jar"
-          loopback_status=$(rpc_status "$loopback_jar" "$secure_port" 127.0.0.1 agentPresets/list)
-          if [[ "$loopback_status" != "200" ]]; then
-            echo "Loopback request was not served: HTTP $loopback_status" >&2
-            exit 1
-          fi
-          docker rm --force "$secure_container" >/dev/null
-
-          docker run --detach \
             --name "$container" \
             --publish 127.0.0.1::3080 \
             --env DSH_TRUSTED_HOSTS=dsh-smoke.example \
-            --env DSH_ALLOW_REMOTE_CONFIGURATION=1 \
             "$TEST_IMAGE"
           if ! wait_until_healthy "$container"; then
             echo "Container did not become healthy" >&2
@@ -262,7 +239,7 @@ jobs:
             '.type == "server-response" and .result.ok == true and (.result.value.namespaces | type == "array")' \
             <<<"$settings_response" >/dev/null
 
-          # Browser authentication is enforced even where the endpoint is open.
+          # Browser authentication is enforced even for trusted hosts.
           unauth_status=$(curl --silent --show-error --max-time 5 \
             --output /dev/null --write-out '%{http_code}' \
             --header 'Host: dsh-smoke.example' \
@@ -274,35 +251,32 @@ jobs:
             exit 1
           fi
 
+          # Authenticated trusted host reaches full RPC surface (e.g. credentials & presets).
           credentials_status=$(rpc_status "$jar" "$host_port" dsh-smoke.example credentials/describe)
           if [[ "$credentials_status" != "200" ]]; then
-            echo "Remote credentials plane was not opened by the opt-in: HTTP $credentials_status" >&2
+            echo "Remote credentials request failed: HTTP $credentials_status" >&2
             exit 1
           fi
 
+          presets_status=$(rpc_status "$jar" "$host_port" dsh-smoke.example agentPresets/list)
+          if [[ "$presets_status" != "200" ]]; then
+            echo "Remote agentPresets/list request failed: HTTP $presets_status" >&2
+            exit 1
+          fi
+
+          # Untrusted Host header is still rejected.
           untrusted_status=$(rpc_status "$jar" "$host_port" untrusted.example settings/describe)
           if [[ "$untrusted_status" != "403" ]]; then
             echo "Untrusted Host was not rejected: HTTP $untrusted_status" >&2
             exit 1
           fi
 
-          native_status=$(rpc_status "$jar" "$host_port" dsh-smoke.example settings/openSettingsDocument)
-          if [[ "$native_status" != "403" ]]; then
-            echo "Native host operation was exposed remotely: HTTP $native_status" >&2
-            exit 1
-          fi
-
-          picker_status=$(rpc_status "$jar" "$host_port" dsh-smoke.example directoryPicker/pick)
-          if [[ "$picker_status" != "403" ]]; then
-            echo "Native directory picker was exposed remotely: HTTP $picker_status" >&2
-            exit 1
-          fi
-
-          # The opt-in opens the configuration plane only: terminals stay
-          # loopback-only for trusted hosts.
-          terminal_status=$(rpc_status "$jar" "$host_port" dsh-smoke.example terminal/create)
-          if [[ "$terminal_status" != "403" ]]; then
-            echo "Terminal endpoint was exposed remotely: HTTP $terminal_status" >&2
+          # Loopback keeps full access.
+          loopback_jar=$(mktemp)
+          mint_cookie "$host_port" 127.0.0.1 "$container" "$loopback_jar"
+          loopback_status=$(rpc_status "$loopback_jar" "$host_port" 127.0.0.1 agentPresets/list)
+          if [[ "$loopback_status" != "200" ]]; then
+            echo "Loopback request was not served: HTTP $loopback_status" >&2
             exit 1
           fi
 

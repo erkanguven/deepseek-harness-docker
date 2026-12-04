@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServer, connect } from 'node:net'
 import { spawn } from 'node:child_process'
 
@@ -69,22 +70,6 @@ function trustedHostArgs() {
   return authorities.length === 0 ? [] : ['--trusted-host', ...authorities]
 }
 
-function normalizeBooleanEnvironment(name) {
-  const raw = process.env[name]
-  if (raw === undefined || raw.trim() === '') return false
-
-  const normalized = raw.trim().toLowerCase()
-  if (['1', 'true', 'yes', 'on'].includes(normalized)) {
-    process.env[name] = '1'
-    return true
-  }
-  if (['0', 'false', 'no', 'off'].includes(normalized)) {
-    process.env[name] = '0'
-    return false
-  }
-  fail(`${name} must be a boolean (1/0, true/false, yes/no, or on/off)`)
-}
-
 function runWeb(webArgs) {
   if (webArgs.includes('--help') || webArgs.includes('-h')) {
     runChild(process.execPath, ['--expose-internals', DSH_CLI, 'web', ...webArgs])
@@ -100,13 +85,6 @@ function runWeb(webArgs) {
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
   const trustedArgs = trustedHostArgs()
-  const allowRemoteConfiguration = normalizeBooleanEnvironment('DSH_ALLOW_REMOTE_CONFIGURATION')
-  if (allowRemoteConfiguration && trustedArgs.length === 0) {
-    fail('DSH_ALLOW_REMOTE_CONFIGURATION requires at least one DSH_TRUSTED_HOSTS authority')
-  }
-  if (allowRemoteConfiguration) {
-    console.warn('deepseek-harness-docker: remote provider configuration is enabled; require authentication and HTTPS at the reverse proxy')
-  }
 
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
@@ -186,8 +164,18 @@ function runWeb(webArgs) {
   })
 }
 
+function ensurePersistentDirs() {
+  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+  try {
+    mkdirSync(join(dshHome, '.ssh'), { recursive: true, mode: 0o700 })
+  } catch {
+    // Ignore when DSH_HOME is not writable (e.g. read-only one-off CLI invocations).
+  }
+}
+
 let args = process.argv.slice(2)
 if (args.length === 0) args = ['web']
+ensurePersistentDirs()
 
 if (args[0] === 'web') {
   runWeb(args.slice(1))

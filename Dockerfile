@@ -2,6 +2,9 @@
 
 # Pin the multi-platform image index. Dependabot keeps the digest current.
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:3638d9a6fe4030bd716be989438248074489337ba3275657f93595428be4fc03
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
+
+FROM ${UV_IMAGE} AS uv
 
 FROM ${NODE_IMAGE} AS dependencies
 
@@ -23,14 +26,6 @@ RUN test "$(node --print "require('./package.json').dependencies['@deepseek-ai/d
     && npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
-# Upstream keeps configuration RPCs loopback-only even when an authenticated
-# reverse proxy authority is trusted. Apply a version-checked, fail-closed
-# compatibility patch that can expose only the provider configuration plane
-# when the operator explicitly opts in at runtime.
-COPY patches/enable-remote-configuration.mjs ./patches/enable-remote-configuration.mjs
-RUN node ./patches/enable-remote-configuration.mjs /opt/deepseek-harness \
-    && rm -rf ./patches
-
 FROM ${NODE_IMAGE} AS runtime
 
 ARG DSH_VERSION=0.2.2-rc.5
@@ -39,9 +34,9 @@ ARG BUILD_DATE=""
 
 LABEL org.opencontainers.image.title="DeepSeek Harness" \
       org.opencontainers.image.description="Unofficial, production-oriented container image for DeepSeek Harness" \
-      org.opencontainers.image.url="https://github.com/AlliotTech/deepseek-harness-docker" \
-      org.opencontainers.image.documentation="https://github.com/AlliotTech/deepseek-harness-docker#readme" \
-      org.opencontainers.image.source="https://github.com/AlliotTech/deepseek-harness-docker" \
+      org.opencontainers.image.url="https://github.com/erkanguven/deepseek-harness-docker" \
+      org.opencontainers.image.documentation="https://github.com/erkanguven/deepseek-harness-docker#readme" \
+      org.opencontainers.image.source="https://github.com/erkanguven/deepseek-harness-docker" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${DSH_VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
@@ -54,34 +49,70 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
       bash \
       ca-certificates \
+      curl \
+      dnsutils \
+      file \
       git \
+      iproute2 \
+      jq \
+      less \
+      netcat-openbsd \
       openssh-client \
+      procps \
+      python3 \
+      python3-pip \
+      python3-venv \
       ripgrep \
+      sqlite3 \
       tini \
+      unzip \
+      vim-tiny \
+      wget \
+      zip \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 ENV DSH_HOME=/home/node/.dsh \
     DSH_PORT=3080 \
     DSH_INTERNAL_PORT=3081 \
     DSH_TELEMETRY_DISABLED=1 \
+    XDG_CONFIG_HOME=/home/node/.dsh/.config \
+    XDG_STATE_HOME=/home/node/.dsh/.local/state \
+    XDG_DATA_HOME=/home/node/.dsh/.local/share \
+    XDG_CACHE_HOME=/home/node/.dsh/.cache \
     NPM_CONFIG_AUDIT=false \
-    NPM_CONFIG_CACHE=/home/node/.dsh/.npm-cache \
+    NPM_CONFIG_PREFIX=/home/node/.dsh/.npm-global \
+    NPM_CONFIG_CACHE=/home/node/.dsh/.cache/npm \
+    NPM_CONFIG_USERCONFIG=/home/node/.dsh/.npmrc \
     NPM_CONFIG_FUND=false \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     PNPM_HOME=/home/node/.dsh/.local/share/pnpm \
     PNPM_STORE_DIR=/home/node/.dsh/.local/share/pnpm/store \
-    XDG_CACHE_HOME=/home/node/.dsh/.cache \
-    PATH=/opt/deepseek-harness/node_modules/.bin:/home/node/.dsh/.local/share/pnpm:${PATH}
+    UV_CACHE_DIR=/home/node/.dsh/.cache/uv \
+    UV_TOOL_BIN_DIR=/home/node/.dsh/.local/bin \
+    PIP_CACHE_DIR=/home/node/.dsh/.cache/pip \
+    PYTHONUSERBASE=/home/node/.dsh/.local \
+    GIT_CONFIG_GLOBAL=/home/node/.dsh/.gitconfig \
+    HISTFILE=/home/node/.dsh/.bash_history \
+    LESSHISTFILE=/home/node/.dsh/.lesshst \
+    PATH=/opt/deepseek-harness/node_modules/.bin:/home/node/.dsh/.local/bin:/home/node/.dsh/.npm-global/bin:/home/node/.dsh/.local/share/pnpm:${PATH}
 
 WORKDIR /workspace
 
 COPY --from=dependencies --chown=node:node /opt/deepseek-harness /opt/deepseek-harness
 COPY --chown=node:node docker-entrypoint.mjs /usr/local/bin/docker-entrypoint.mjs
 
-RUN mkdir -p /home/node/.dsh /workspace \
-    && chown -R node:node /home/node/.dsh /workspace
+RUN mkdir -p /home/node/.dsh/.ssh /workspace \
+    && chmod 700 /home/node/.dsh/.ssh \
+    && ln -sfn /home/node/.dsh/.ssh /home/node/.ssh \
+    && chown -R node:node /home/node/.dsh /workspace \
+    && chown -h node:node /home/node/.ssh
 
 USER node
+
+ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
+RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}"
 
 EXPOSE 3080
 
