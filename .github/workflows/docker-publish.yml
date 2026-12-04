@@ -289,11 +289,12 @@ jobs:
               echo "Container lost healthy status" >&2
               exit 1
             fi
-            # The index requires browser authentication; 401 proves the stack is up.
+            # With dsh-web-password-auth pre-installed, GET / serves the login/setup page (200);
+            # without it, upstream answers 401. Unauthenticated /api/* was already verified as 401 above.
             index_status=$(curl --silent --show-error --max-time 5 \
               --output /dev/null --write-out '%{http_code}' \
               "http://127.0.0.1:${host_port}/")
-            if [[ "$index_status" != "401" ]]; then
+            if [[ "$index_status" != "200" && "$index_status" != "401" ]]; then
               echo "Unexpected index status: HTTP $index_status" >&2
               exit 1
             fi
