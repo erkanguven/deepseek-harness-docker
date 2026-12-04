@@ -73,7 +73,9 @@ RUN apt-get update \
 
 COPY --from=uv /uv /uvx /usr/local/bin/
 
-ENV DSH_HOME=/home/node/.dsh \
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    DSH_HOME=/home/node/.dsh \
     DSH_PORT=3080 \
     DSH_INTERNAL_PORT=3081 \
     DSH_TELEMETRY_DISABLED=1 \
