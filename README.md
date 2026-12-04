@@ -2,7 +2,7 @@
 
 [![Build and publish container image](https://github.com/erkanguven/deepseek-harness-docker/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/erkanguven/deepseek-harness-docker/actions/workflows/docker-publish.yml)
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`@deepseek-ai/dsh`) için `linux/arm64` ve `linux/amd64` uyumlu, sade ve kalıcı Docker wrapper imajı.
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`@deepseek-ai/dsh`) için `linux/arm64` odaklı, sade ve kalıcı Docker wrapper imajı.
 
 ## Özellikler
 
