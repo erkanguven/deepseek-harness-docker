@@ -155,9 +155,9 @@ jobs:
             exit 1
           fi
 
-          # Verify runtime toolset, excluded privileged/build tools, persistence symlink, and pre-installed plugin.
-          docker run --rm "$TEST_IMAGE" bash -euo pipefail -c '
-            for bin in curl wget jq unzip zip sqlite3 python3 pip3 uv uvx rg git ssh ps ss dig nc vi less file; do
+          # Verify runtime toolset, excluded privileged/build tools, headless Chromium, persistence symlink, and pre-installed plugin.
+          docker run --rm --shm-size=512m "$TEST_IMAGE" bash -euo pipefail -c '
+            for bin in curl wget jq unzip zip sqlite3 python3 pip3 uv uvx rg git ssh ps ss dig nc vi less file chromium-headless-shell; do
               command -v "$bin" >/dev/null
             done
             for forbidden in sudo gcc g++; do
@@ -166,6 +166,14 @@ jobs:
                 exit 1
               fi
             done
+            test "$CHROME_PATH" = "/usr/bin/chromium-headless-shell"
+            test "$PUPPETEER_EXECUTABLE_PATH" = "/usr/bin/chromium-headless-shell"
+            test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+            "$CHROME_PATH" --version
+            "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --dump-dom about:blank | grep -qi "<html>"
+            "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --screenshot=/tmp/smoke.png about:blank
+            test -s /tmp/smoke.png
+            rm -f /tmp/smoke.png
             test "$(readlink /home/node/.ssh)" = "/home/node/.dsh/.ssh"
             dsh plugin --profile web list | grep -q "dsh-web-password-auth"
           '

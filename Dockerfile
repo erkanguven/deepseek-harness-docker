@@ -49,9 +49,11 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
       bash \
       ca-certificates \
+      chromium-headless-shell \
       curl \
       dnsutils \
       file \
+      fonts-dejavu-core \
       git \
       iproute2 \
       jq \
@@ -98,6 +100,10 @@ ENV LANG=C.UTF-8 \
     GIT_CONFIG_GLOBAL=/home/node/.dsh/.gitconfig \
     HISTFILE=/home/node/.dsh/.bash_history \
     LESSHISTFILE=/home/node/.dsh/.lesshst \
+    CHROME_PATH=/usr/bin/chromium-headless-shell \
+    PUPPETEER_SKIP_DOWNLOAD=1 \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-headless-shell \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     PATH=/opt/deepseek-harness/node_modules/.bin:/home/node/.dsh/.local/bin:/home/node/.dsh/.npm-global/bin:/home/node/.dsh/.local/share/pnpm:${PATH}
 
 WORKDIR /workspace

@@ -9,7 +9,7 @@
 - **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli), `@deepseek-ai/dsh@0.2.2-rc.5` (`ARG DSH_VERSION`), `tini` ve non-root `node` (UID 1000).
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
 - **Ön-Kurulu Eklenti:** `dsh-web-password-auth@0.8.3` (`web` profiline eklenti olarak ön-kurulu).
-- **Araç Seti:** `bash`, `ca-certificates`, `curl`, `dnsutils`, `file`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `procps`, `python3`, `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tini`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez.)
+- **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell`, `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `procps`, `python3`, `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tini`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH` ve `PUPPETEER_EXECUTABLE_PATH` hazır tanımlıdır.)
 - **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG dizinleri, `npm`/`pnpm`/`uv`/`pip` araç ve önbellekleri, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır.
 
 ## İmaj
@@ -34,7 +34,8 @@ services:
       - DSH_TRUSTED_HOSTS=dsh.example.com
       - DSH_TELEMETRY_DISABLED=1
     mem_limit: 6g
-    pids_limit: 512
+    shm_size: 512m
+    pids_limit: 1024
     volumes:
       - dsh_home:/home/node/.dsh
       - dsh_workspace:/workspace
