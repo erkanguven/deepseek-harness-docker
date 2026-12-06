@@ -10,7 +10,7 @@
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
 - **Ön-Kurulu Eklenti:** `dsh-web-password-auth@0.8.3` (`web` profiline eklenti olarak ön-kurulu).
 - **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `procps`, `python3` (`pillow`, `pillow-heif`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tini`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH` ve `PUPPETEER_EXECUTABLE_PATH` hazır tanımlıdır.)
-- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG dizinleri, `npm`/`pnpm`/`uv`/`pip` araç ve önbellekleri, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır.
+- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG ayar/veri dizinleri, `npm`/`pnpm`/`uv`/`pip` araçları, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır. (Paket yöneticisi ve XDG önbellekleri Landlock uyumu için `/tmp/.cache` altındadır.)
 
 ## İmaj
 
