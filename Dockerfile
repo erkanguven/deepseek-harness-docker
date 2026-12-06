@@ -54,6 +54,8 @@ RUN apt-get update \
       dnsutils \
       file \
       fonts-dejavu-core \
+      fonts-liberation \
+      fonts-noto-color-emoji \
       git \
       iproute2 \
       jq \
@@ -74,6 +76,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=uv /uv /uvx /usr/local/bin/
+
+RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
+    && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
