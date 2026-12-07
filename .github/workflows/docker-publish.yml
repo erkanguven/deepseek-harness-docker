@@ -154,9 +154,9 @@ jobs:
             exit 1
           fi
 
-          # Verify runtime toolset, excluded privileged/build tools, headless Chromium, fonts, Pillow/HEIF/AVIF, persistence symlink, and pre-installed plugin.
+          # Verify runtime toolset, excluded privileged/build tools, headless Chromium, fonts, Tesseract OCR, Poppler, tzdata, Pillow/HEIF/AVIF, persistence symlink, and pre-installed plugin.
           docker run --rm --shm-size=512m "$TEST_IMAGE" bash -euo pipefail -c '
-            for bin in curl wget jq unzip zip sqlite3 python3 pip3 uv uvx rg git ssh ps ss dig nc vi less file chromium chromium-headless-shell; do
+            for bin in curl wget jq unzip zip sqlite3 python3 pip3 uv uvx rg git ssh ps ss dig nc vi less file chromium chromium-headless-shell chromium-nosandbox tesseract pdftotext; do
               command -v "$bin" >/dev/null
             done
             for forbidden in sudo gcc g++; do
@@ -167,19 +167,32 @@ jobs:
             done
             test "$CHROME_PATH" = "/usr/bin/chromium-headless-shell"
             test "$PUPPETEER_EXECUTABLE_PATH" = "/usr/bin/chromium-headless-shell"
+            test "$EGO_LINUX_CHROME" = "/usr/local/bin/chromium-nosandbox"
+            test "$EGO_LINUX_HEADLESS" = "1"
             test "$(readlink /usr/local/bin/chromium)" = "/usr/bin/chromium-headless-shell"
             test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
             test -s /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
             test -s /usr/share/fonts/truetype/noto/NotoColorEmoji.ttf
+            test "$(TZ=Europe/Istanbul date +%z)" = "+0300"
             chromium --version
             "$CHROME_PATH" --version
-            "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --dump-dom about:blank | grep -qi "<html>"
-            "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --screenshot=/tmp/smoke.png about:blank
+            chromium-nosandbox --version
+            chromium-nosandbox --dump-dom "data:text/html,<div id=x></div><script>document.getElementById(\"x\").textContent=\"ego-ok-\"+(2+2)</script>" | grep -q "ego-ok-4"
+            chromium-nosandbox --screenshot=/tmp/smoke.png "data:text/html,<h1>smoke</h1>"
             test -s /tmp/smoke.png
+            file /tmp/smoke.png | grep -qi "PNG image data"
             rm -f /tmp/smoke.png
+            tesseract --version
+            tesseract --list-langs | grep -qx "tur"
+            tesseract --list-langs | grep -qx "eng"
             python3 -c "import io; from PIL import Image; import pillow_heif; pillow_heif.register_heif_opener(); getattr(pillow_heif, \"register_avif_opener\", lambda: None)(); b1 = io.BytesIO(); Image.new(\"RGB\", (4, 4), \"red\").save(b1, format=\"HEIF\"); b1.seek(0); assert Image.open(b1).size == (4, 4); b2 = io.BytesIO(); Image.new(\"RGB\", (4, 4), \"blue\").save(b2, format=\"AVIF\"); b2.seek(0); assert Image.open(b2).size == (4, 4)"
             test "$(readlink /home/node/.ssh)" = "/home/node/.dsh/.ssh"
+            test "$(readlink /home/node/.dsh/.local/state/ego-lite-linux)" = "/workspace/.ego-real/state/ego-lite-linux"
+            test "$(readlink /home/node/.dsh/.local/share/ego-lite-linux)" = "/workspace/.ego-real/data/ego-lite-linux"
             dsh plugin --profile web list | grep -q "dsh-web-password-auth"
+            dsh plugin --profile web list | grep -q "dsh-ego-browser"
+            dsh plugin --profile web list | grep -q "dsh-better-sidebar"
+            dsh plugin --profile web list | grep -q "dsh-session-wipe"
           '
 
           # Upstream 0.2.0 requires browser authentication: `dsh web` prints a

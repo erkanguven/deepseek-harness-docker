@@ -8,9 +8,9 @@
 
 - **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli), `@deepseek-ai/dsh@0.2.2-rc.5` (`ARG DSH_VERSION`), `tini` ve non-root `node` (UID 1000).
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
-- **Ön-Kurulu Eklenti:** `dsh-web-password-auth@0.8.3` (`web` profiline eklenti olarak ön-kurulu).
-- **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `procps`, `python3` (`pillow`, `pillow-heif`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tini`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH` ve `PUPPETEER_EXECUTABLE_PATH` hazır tanımlıdır.)
-- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG ayar/veri dizinleri, `npm`/`pnpm`/`uv`/`pip` araçları, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır. (Paket yöneticisi ve XDG önbellekleri Landlock uyumu için `/tmp/.cache` altındadır.)
+- **Ön-Kurulu Eklentiler:** `dsh-web-password-auth@0.8.3`, `dsh-ego-browser@0.15.3`, `dsh-better-sidebar@0.33.0`, `dsh-session-wipe` (`github:erkanguven/dsh-session-wipe`, `web` profiline ön-kurulu).
+- **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ve `--no-sandbox` için `chromium-nosandbox` wrapper'ı ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tesseract-ocr`, `tesseract-ocr-tur`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH`, `PUPPETEER_EXECUTABLE_PATH`, `EGO_LINUX_CHROME` ve `EGO_LINUX_HEADLESS` hazır tanımlıdır.)
+- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG ayar/veri dizinleri, `npm`/`pnpm`/`uv`/`pip` araçları, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır. Paket yöneticisi/XDG önbellekleri `/tmp/.cache` altındadır; `dsh-ego-browser` (`ego-lite-linux`) state/data dizinleri Landlock uyumu için entrypoint tarafından `/workspace/.ego-real` altına otomatik symlink'lenir.
 
 ## İmaj
 
@@ -60,6 +60,7 @@ volumes:
 | `DSH_TRUSTED_HOSTS` | boş | Reverse proxy / tünel alan adları (virgülle ayrılmış `host[:port]`). |
 | `DSH_TELEMETRY_DISABLED` | `1` | Telemetriyi kapatır. |
 | `DSH_MEM_LIMIT` | `6g` | `compose.yaml` için konteyner RAM limiti. |
+| `TZ` | `Europe/Istanbul` | Konteyner saat dilimi (`tzdata` kurulu). |
 
 ## Lokal Build
 

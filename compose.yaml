@@ -15,6 +15,7 @@ services:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DSH_TRUSTED_HOSTS: ${DSH_TRUSTED_HOSTS:-}
       DSH_TELEMETRY_DISABLED: ${DSH_TELEMETRY_DISABLED-1}
+      TZ: ${TZ:-Europe/Istanbul}
     volumes:
       - dsh-home:/home/node/.dsh
       - type: bind

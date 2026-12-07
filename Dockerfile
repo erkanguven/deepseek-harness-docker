@@ -62,13 +62,17 @@ RUN apt-get update \
       less \
       netcat-openbsd \
       openssh-client \
+      poppler-utils \
       procps \
       python3 \
       python3-pip \
       python3-venv \
       ripgrep \
       sqlite3 \
+      tesseract-ocr \
+      tesseract-ocr-tur \
       tini \
+      tzdata \
       unzip \
       vim-tiny \
       wget \
@@ -78,6 +82,9 @@ RUN apt-get update \
 COPY --from=uv /uv /uvx /usr/local/bin/
 
 RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
+    && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"\n' \
+       > /usr/local/bin/chromium-nosandbox \
+    && chmod +x /usr/local/bin/chromium-nosandbox \
     && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif
 
 ENV LANG=C.UTF-8 \
@@ -109,6 +116,8 @@ ENV LANG=C.UTF-8 \
     PUPPETEER_SKIP_DOWNLOAD=1 \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-headless-shell \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    EGO_LINUX_CHROME=/usr/local/bin/chromium-nosandbox \
+    EGO_LINUX_HEADLESS=1 \
     PATH=/opt/deepseek-harness/node_modules/.bin:/home/node/.dsh/.local/bin:/home/node/.dsh/.npm-global/bin:/home/node/.dsh/.local/share/pnpm:${PATH}
 
 WORKDIR /workspace
@@ -125,7 +134,13 @@ RUN mkdir -p /home/node/.dsh/.ssh /workspace \
 USER node
 
 ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
-RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}"
+ARG DSH_EGO_BROWSER_VERSION=0.15.3
+ARG DSH_BETTER_SIDEBAR_VERSION=0.33.0
+ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
+RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
+    && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
+    && dsh plugin --profile web add "dsh-better-sidebar@${DSH_BETTER_SIDEBAR_VERSION}" \
+    && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}"
 
 EXPOSE 3080
 

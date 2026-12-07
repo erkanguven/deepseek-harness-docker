@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { createServer, connect } from 'node:net'
 import { spawn } from 'node:child_process'
 
@@ -164,12 +164,39 @@ function runWeb(webArgs) {
   })
 }
 
+function ensureEgoSymlink(linkPath, targetPath) {
+  mkdirSync(targetPath, { recursive: true })
+  mkdirSync(dirname(linkPath), { recursive: true })
+  try {
+    const stat = lstatSync(linkPath)
+    if (stat.isDirectory() && readdirSync(linkPath).length === 0) {
+      rmdirSync(linkPath)
+      symlinkSync(targetPath, linkPath)
+    }
+  } catch (error) {
+    if (error && error.code === 'ENOENT') {
+      symlinkSync(targetPath, linkPath)
+    }
+  }
+}
+
 function ensurePersistentDirs() {
   const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
   try {
     mkdirSync(join(dshHome, '.ssh'), { recursive: true, mode: 0o700 })
   } catch {
     // Ignore when DSH_HOME is not writable (e.g. read-only one-off CLI invocations).
+  }
+
+  // Keep ego-lite-linux state/data under /workspace so Landlock workspace-write
+  // sandboxes can write DevToolsActivePort and browser profile files.
+  const stateHome = process.env.XDG_STATE_HOME || join(dshHome, '.local', 'state')
+  const dataHome = process.env.XDG_DATA_HOME || join(dshHome, '.local', 'share')
+  try {
+    ensureEgoSymlink(join(stateHome, 'ego-lite-linux'), '/workspace/.ego-real/state/ego-lite-linux')
+    ensureEgoSymlink(join(dataHome, 'ego-lite-linux'), '/workspace/.ego-real/data/ego-lite-linux')
+  } catch {
+    // Ignore when DSH_HOME or /workspace is read-only.
   }
 }
 
