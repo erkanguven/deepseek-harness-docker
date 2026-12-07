@@ -264,6 +264,17 @@ jobs:
             '.type == "server-response" and .result.ok == true and (.result.value.namespaces | type == "array")' \
             <<<"$settings_response" >/dev/null
 
+          docker exec "$container" node -e '
+            const fs = require("node:fs");
+            const { createRequire } = require("node:module");
+            const yaml = createRequire("/opt/deepseek-harness/package.json")("js-yaml");
+            const entries = yaml.load(fs.readFileSync("/home/node/.dsh/profiles/web/cordis.patch.yml", "utf8"));
+            const ego = entries.find((e) => e && e.id === "ego-browser");
+            const wb = entries.find((e) => e && e.id === "dsh-connect-workbuddy");
+            if (!ego || ego.config?.residentExecutor !== true) process.exit(1);
+            if (!wb || !Array.isArray(wb.config?.trustedHosts) || !wb.config.trustedHosts.includes("dsh-smoke.example")) process.exit(1);
+          '
+
           # Browser authentication is enforced even for trusted hosts.
           unauth_status=$(curl --silent --show-error --max-time 5 \
             --output /dev/null --write-out '%{http_code}' \
