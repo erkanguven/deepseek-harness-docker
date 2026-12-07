@@ -64,98 +64,56 @@ function containsManagedWebFlag(args) {
     || arg === '--port' || arg.startsWith('--port='))
 }
 
-function envTrustedHostsList() {
+function trustedHostsList() {
   const raw = process.env.DSH_TRUSTED_HOSTS
   if (!raw) return []
   return raw.split(',').map((value) => value.trim()).filter(Boolean)
 }
 
-function cliTrustedHostsList(webArgs) {
-  const hosts = []
-  for (let i = 0; i < webArgs.length; i += 1) {
-    const arg = webArgs[i]
-    if (arg === '--trusted-host') {
-      while (i + 1 < webArgs.length && !webArgs[i + 1].startsWith('-')) {
-        hosts.push(webArgs[++i])
-      }
-    } else if (arg.startsWith('--trusted-host=')) {
-      const value = arg.slice('--trusted-host='.length).trim()
-      if (value) hosts.push(value)
-    }
-  }
-  return hosts
-}
-
 function installedWebPlugins(profileDir) {
   try {
     const pkg = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8'))
-    const names = new Set()
-    if (pkg && typeof pkg === 'object') {
-      if (pkg.dependencies && typeof pkg.dependencies === 'object') {
-        for (const name of Object.keys(pkg.dependencies)) names.add(name)
-      }
-      const bundles = pkg.dsh?.profile?.bundles
-      if (Array.isArray(bundles)) {
-        for (const name of bundles) {
-          if (typeof name === 'string') names.add(name)
-        }
-      }
-    }
-    return names
+    return new Set([...Object.keys(pkg?.dependencies || {}), ...(pkg?.dsh?.profile?.bundles || [])])
   } catch {
     return new Set()
   }
 }
 
 function syncWebPluginDefaults(trustedHosts) {
-  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
-  const profileDir = join(dshHome, 'profiles', 'web')
+  const profileDir = join(process.env.DSH_HOME || '/home/node/.dsh', 'profiles', 'web')
   const patchFile = join(profileDir, 'cordis.patch.yml')
   const installed = installedWebPlugins(profileDir)
   try {
-    const require = createRequire('/opt/deepseek-harness/package.json')
-    const yaml = require('js-yaml')
-    let raw = ''
-    try {
-      raw = readFileSync(patchFile, 'utf8')
-    } catch (error) {
-      if (!error || error.code !== 'ENOENT' || installed.size === 0) return
-    }
-    const loaded = raw.trim() ? yaml.load(raw) : []
-    const entries = loaded == null ? [] : loaded
+    const yaml = createRequire('/opt/deepseek-harness/package.json')('js-yaml')
+    const raw = readFileSync(patchFile, 'utf8')
+    const entries = (raw.trim() ? yaml.load(raw) : []) ?? []
     if (!Array.isArray(entries)) return
 
     let changed = false
-
-    let egoEntry = entries.find(
-      (entry) => entry && typeof entry === 'object' && (entry.id === 'ego-browser' || entry.name === 'dsh-ego-browser'),
-    )
-    if (!egoEntry && installed.has('dsh-ego-browser')) {
-      egoEntry = { id: 'ego-browser', name: 'dsh-ego-browser', config: { residentExecutor: true } }
-      entries.push(egoEntry)
-      changed = true
-    } else if (egoEntry) {
-      egoEntry.config ??= {}
-      if (egoEntry.config.residentExecutor === undefined) {
-        egoEntry.config.residentExecutor = true
+    const ensure = (id, name) => {
+      let entry = entries.find((e) => e && typeof e === 'object' && (e.id === id || e.name === name))
+      if (!entry && installed.has(name)) {
+        entry = { id, name, config: {} }
+        entries.push(entry)
         changed = true
       }
+      if (entry) entry.config ??= {}
+      return entry
+    }
+
+    const ego = ensure('ego-browser', 'dsh-ego-browser')
+    if (ego && ego.config.residentExecutor === undefined) {
+      ego.config.residentExecutor = true
+      changed = true
     }
 
     if (trustedHosts.length > 0) {
-      let wbEntry = entries.find(
-        (entry) => entry && typeof entry === 'object' && (entry.id === 'dsh-connect-workbuddy' || entry.name === 'dsh-connect-workbuddy'),
-      )
-      if (!wbEntry && installed.has('dsh-connect-workbuddy')) {
-        wbEntry = { id: 'dsh-connect-workbuddy', name: 'dsh-connect-workbuddy', config: { trustedHosts: [...trustedHosts] } }
-        entries.push(wbEntry)
-        changed = true
-      } else if (wbEntry) {
-        wbEntry.config ??= {}
-        const current = Array.isArray(wbEntry.config.trustedHosts) ? wbEntry.config.trustedHosts : []
+      const wb = ensure('dsh-connect-workbuddy', 'dsh-connect-workbuddy')
+      if (wb) {
+        const current = Array.isArray(wb.config.trustedHosts) ? wb.config.trustedHosts : []
         const missing = trustedHosts.filter((host) => !current.includes(host))
         if (missing.length > 0) {
-          wbEntry.config.trustedHosts = [...current, ...missing]
+          wb.config.trustedHosts = [...current, ...missing]
           changed = true
         }
       }
@@ -182,10 +140,9 @@ function runWeb(webArgs) {
   if (publicPort === internalPort) fail('DSH_PORT and DSH_INTERNAL_PORT must be different')
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
-  const envTrustedHosts = envTrustedHostsList()
-  const allTrustedHosts = [...new Set([...envTrustedHosts, ...cliTrustedHostsList(webArgs)])]
-  syncWebPluginDefaults(allTrustedHosts)
-  const trustedArgs = envTrustedHosts.length === 0 ? [] : ['--trusted-host', ...envTrustedHosts]
+  const trustedHosts = trustedHostsList()
+  syncWebPluginDefaults(trustedHosts)
+  const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
 
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
