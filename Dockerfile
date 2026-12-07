@@ -56,6 +56,7 @@ RUN apt-get update \
       fonts-dejavu-core \
       fonts-liberation \
       fonts-noto-color-emoji \
+      fonts-wqy-microhei \
       git \
       iproute2 \
       jq \
@@ -85,7 +86,7 @@ RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
     && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"\n' \
        > /usr/local/bin/chromium-nosandbox \
     && chmod +x /usr/local/bin/chromium-nosandbox \
-    && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif
+    && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif openpyxl python-docx python-pptx
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
@@ -137,10 +138,13 @@ ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
 ARG DSH_EGO_BROWSER_VERSION=0.15.3
 ARG DSH_BETTER_SIDEBAR_VERSION=0.33.0
 ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
+ARG DSH_CONNECT_WORKBUDDY_VERSION=5.38.6
 RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
     && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
     && dsh plugin --profile web add "dsh-better-sidebar@${DSH_BETTER_SIDEBAR_VERSION}" \
-    && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}"
+    && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
+    && dsh plugin --profile web add "dsh-connect-workbuddy@${DSH_CONNECT_WORKBUDDY_VERSION}" \
+    && rm -rf /tmp/.cache
 
 EXPOSE 3080
 

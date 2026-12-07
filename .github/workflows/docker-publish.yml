@@ -173,6 +173,7 @@ jobs:
             test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
             test -s /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
             test -s /usr/share/fonts/truetype/noto/NotoColorEmoji.ttf
+            test -s /usr/share/fonts/truetype/wqy/wqy-microhei.ttc
             test "$(TZ=Europe/Istanbul date +%z)" = "+0300"
             chromium --version
             "$CHROME_PATH" --version
@@ -185,6 +186,7 @@ jobs:
             tesseract --version
             tesseract --list-langs | grep -qx "tur"
             tesseract --list-langs | grep -qx "eng"
+            python3 -c "import openpyxl, docx, pptx"
             python3 -c "import io; from PIL import Image; import pillow_heif; pillow_heif.register_heif_opener(); getattr(pillow_heif, \"register_avif_opener\", lambda: None)(); b1 = io.BytesIO(); Image.new(\"RGB\", (4, 4), \"red\").save(b1, format=\"HEIF\"); b1.seek(0); assert Image.open(b1).size == (4, 4); b2 = io.BytesIO(); Image.new(\"RGB\", (4, 4), \"blue\").save(b2, format=\"AVIF\"); b2.seek(0); assert Image.open(b2).size == (4, 4)"
             test "$(readlink /home/node/.ssh)" = "/home/node/.dsh/.ssh"
             test "$(readlink /home/node/.dsh/.local/state/ego-lite-linux)" = "/workspace/.ego-real/state/ego-lite-linux"
@@ -193,6 +195,7 @@ jobs:
             dsh plugin --profile web list | grep -q "dsh-ego-browser"
             dsh plugin --profile web list | grep -q "dsh-better-sidebar"
             dsh plugin --profile web list | grep -q "dsh-session-wipe"
+            dsh plugin --profile web list | grep -q "dsh-connect-workbuddy"
           '
 
           # Upstream 0.2.0 requires browser authentication: `dsh web` prints a

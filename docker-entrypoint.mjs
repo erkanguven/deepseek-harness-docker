@@ -1,4 +1,5 @@
-import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { createServer, connect } from 'node:net'
 import { spawn } from 'node:child_process'
@@ -63,11 +64,44 @@ function containsManagedWebFlag(args) {
     || arg === '--port' || arg.startsWith('--port='))
 }
 
-function trustedHostArgs() {
+function trustedHostsList() {
   const raw = process.env.DSH_TRUSTED_HOSTS
   if (!raw) return []
-  const authorities = raw.split(',').map((value) => value.trim()).filter(Boolean)
-  return authorities.length === 0 ? [] : ['--trusted-host', ...authorities]
+  return raw.split(',').map((value) => value.trim()).filter(Boolean)
+}
+
+function syncWebPluginDefaults(trustedHosts) {
+  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+  const patchFile = join(dshHome, 'profiles', 'web', 'cordis.patch.yml')
+  try {
+    const require = createRequire('/opt/deepseek-harness/package.json')
+    const yaml = require('js-yaml')
+    const entries = yaml.load(readFileSync(patchFile, 'utf8'))
+    if (!Array.isArray(entries)) return
+
+    let changed = false
+    for (const entry of entries) {
+      if (!entry || typeof entry !== 'object') continue
+      if (entry.name === 'dsh-ego-browser') {
+        entry.config ??= {}
+        if (entry.config.residentExecutor === undefined) {
+          entry.config.residentExecutor = true
+          changed = true
+        }
+      } else if (entry.name === 'dsh-connect-workbuddy' && trustedHosts.length > 0) {
+        entry.config ??= {}
+        const current = Array.isArray(entry.config.trustedHosts) ? entry.config.trustedHosts : []
+        const missing = trustedHosts.filter((host) => !current.includes(host))
+        if (missing.length > 0) {
+          entry.config.trustedHosts = [...current, ...missing]
+          changed = true
+        }
+      }
+    }
+    if (changed) writeFileSync(patchFile, yaml.dump(entries, { lineWidth: -1 }), 'utf8')
+  } catch {
+    // Ignore if cordis.patch.yml is absent or read-only.
+  }
 }
 
 function runWeb(webArgs) {
@@ -84,7 +118,9 @@ function runWeb(webArgs) {
   if (publicPort === internalPort) fail('DSH_PORT and DSH_INTERNAL_PORT must be different')
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
-  const trustedArgs = trustedHostArgs()
+  const trustedHosts = trustedHostsList()
+  syncWebPluginDefaults(trustedHosts)
+  const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
 
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
