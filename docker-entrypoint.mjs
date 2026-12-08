@@ -79,7 +79,7 @@ function installedWebPlugins(profileDir) {
   }
 }
 
-function syncWebPluginDefaults(trustedHosts) {
+function syncWebPluginDefaults() {
   const profileDir = join(process.env.DSH_HOME || '/home/node/.dsh', 'profiles', 'web')
   const patchFile = join(profileDir, 'cordis.patch.yml')
   const installed = installedWebPlugins(profileDir)
@@ -90,32 +90,17 @@ function syncWebPluginDefaults(trustedHosts) {
     if (!Array.isArray(entries)) return
 
     let changed = false
-    const ensure = (id, name) => {
-      let entry = entries.find((e) => e && typeof e === 'object' && (e.id === id || e.name === name))
-      if (!entry && installed.has(name)) {
-        entry = { id, name, config: {} }
-        entries.push(entry)
-        changed = true
-      }
-      if (entry) entry.config ??= {}
-      return entry
-    }
-
-    const ego = ensure('ego-browser', 'dsh-ego-browser')
-    if (ego && ego.config.residentExecutor === undefined) {
-      ego.config.residentExecutor = true
+    let ego = entries.find((e) => e && typeof e === 'object' && (e.id === 'ego-browser' || e.name === 'dsh-ego-browser'))
+    if (!ego && installed.has('dsh-ego-browser')) {
+      ego = { id: 'ego-browser', name: 'dsh-ego-browser', config: {} }
+      entries.push(ego)
       changed = true
     }
-
-    if (trustedHosts.length > 0) {
-      const wb = ensure('dsh-connect-workbuddy', 'dsh-connect-workbuddy')
-      if (wb) {
-        const current = Array.isArray(wb.config.trustedHosts) ? wb.config.trustedHosts : []
-        const missing = trustedHosts.filter((host) => !current.includes(host))
-        if (missing.length > 0) {
-          wb.config.trustedHosts = [...current, ...missing]
-          changed = true
-        }
+    if (ego) {
+      ego.config ??= {}
+      if (ego.config.residentExecutor === undefined) {
+        ego.config.residentExecutor = true
+        changed = true
       }
     }
 
@@ -140,8 +125,8 @@ function runWeb(webArgs) {
   if (publicPort === internalPort) fail('DSH_PORT and DSH_INTERNAL_PORT must be different')
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
+  syncWebPluginDefaults()
   const trustedHosts = trustedHostsList()
-  syncWebPluginDefaults(trustedHosts)
   const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
 
   // The HMR service used by `dsh web` accesses Node internals. Invoking the

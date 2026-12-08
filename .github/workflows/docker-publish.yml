@@ -195,7 +195,6 @@ jobs:
             dsh plugin --profile web list | grep -q "dsh-ego-browser"
             dsh plugin --profile web list | grep -q "dsh-better-sidebar"
             dsh plugin --profile web list | grep -q "dsh-session-wipe"
-            dsh plugin --profile web list | grep -q "dsh-connect-workbuddy"
           '
 
           # Upstream 0.2.0 requires browser authentication: `dsh web` prints a
@@ -270,9 +269,7 @@ jobs:
             const yaml = createRequire("/opt/deepseek-harness/package.json")("js-yaml");
             const entries = yaml.load(fs.readFileSync("/home/node/.dsh/profiles/web/cordis.patch.yml", "utf8"));
             const ego = entries.find((e) => e && e.id === "ego-browser");
-            const wb = entries.find((e) => e && e.id === "dsh-connect-workbuddy");
             if (!ego || ego.config?.residentExecutor !== true) process.exit(1);
-            if (!wb || !Array.isArray(wb.config?.trustedHosts) || !wb.config.trustedHosts.includes("dsh-smoke.example")) process.exit(1);
           '
 
           # Browser authentication is enforced even for trusted hosts.
