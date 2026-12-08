@@ -138,12 +138,12 @@ ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
 ARG DSH_EGO_BROWSER_VERSION=0.15.3
 ARG DSH_BETTER_SIDEBAR_VERSION=0.33.0
 ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
-ARG DSH_CONNECT_WORKBUDDY_VERSION=5.38.6
+ARG DSH_CONNECT_WORKBUDDY_REF=9c0152465f32da875896f5880a8fd83e8de1750f
 RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
     && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
     && dsh plugin --profile web add "dsh-better-sidebar@${DSH_BETTER_SIDEBAR_VERSION}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
-    && dsh plugin --profile web add "dsh-connect-workbuddy@${DSH_CONNECT_WORKBUDDY_VERSION}" \
+    && dsh plugin --profile web add "github:erkanguven/dsh-connect-workbuddy#${DSH_CONNECT_WORKBUDDY_REF}" \
     && rm -rf /tmp/.cache
 
 EXPOSE 3080
