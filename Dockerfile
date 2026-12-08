@@ -143,6 +143,8 @@ RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_
     && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
     && dsh plugin --profile web add "dsh-better-sidebar@${DSH_BETTER_SIDEBAR_VERSION}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
+    && printf '\nallowBuilds:\n  "dsh-connect-workbuddy@https://codeload.github.com/erkanguven/dsh-connect-workbuddy/tar.gz/%s": true\n' "${DSH_CONNECT_WORKBUDDY_REF}" \
+       >> /home/node/.dsh/profiles/web/pnpm-workspace.yaml \
     && dsh plugin --profile web add "github:erkanguven/dsh-connect-workbuddy#${DSH_CONNECT_WORKBUDDY_REF}" \
     && rm -rf /tmp/.cache
 
