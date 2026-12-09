@@ -136,11 +136,11 @@ USER node
 
 ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
 ARG DSH_EGO_BROWSER_VERSION=0.15.3
-ARG DSH_BETTER_SIDEBAR_VERSION=0.33.0
+ARG DSH_BETTER_SIDEBAR_REF=e69a3297291e87c0f225082a81d7a4a9c547021e
 ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
 RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
     && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
-    && dsh plugin --profile web add "dsh-better-sidebar@${DSH_BETTER_SIDEBAR_VERSION}" \
+    && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
     && rm -rf /tmp/.cache
 
