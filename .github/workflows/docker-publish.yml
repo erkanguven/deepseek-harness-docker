@@ -193,6 +193,7 @@ jobs:
             test "$(readlink /home/node/.dsh/.local/share/ego-lite-linux)" = "/workspace/.ego-real/data/ego-lite-linux"
             dsh plugin --profile web list | grep -q "dsh-web-password-auth"
             dsh plugin --profile web list | grep -q "dsh-ego-browser"
+            test "$(jq -r .icon /home/node/.dsh/profiles/web/node_modules/dsh-ego-browser/package.json)" = "./assets/icon.png"
             dsh plugin --profile web list | grep -q "dsh-better-sidebar"
             dsh plugin --profile web list | grep -q "dsh-session-wipe"
           '

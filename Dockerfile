@@ -142,6 +142,7 @@ RUN dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_
     && dsh plugin --profile web add "dsh-ego-browser@${DSH_EGO_BROWSER_VERSION}" \
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
+    && node -e 'const fs=require("node:fs"),p="/home/node/.dsh/profiles/web/node_modules/dsh-ego-browser/package.json",pkg=JSON.parse(fs.readFileSync(p,"utf8"));if(typeof pkg.icon==="string"&&pkg.icon.startsWith("data:")){pkg.icon="./assets/icon.png";fs.writeFileSync(p,JSON.stringify(pkg,null,2)+"\n")}' \
     && rm -rf /tmp/.cache
 
 EXPOSE 3080
