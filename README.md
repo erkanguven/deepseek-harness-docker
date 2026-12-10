@@ -58,6 +58,9 @@ volumes:
 | `DSH_PORT` | `3080` | Konteyner içi TCP köprüsü portu. |
 | `DSH_INTERNAL_PORT` | `3081` | `dsh web` loopback portu (`DSH_PORT` ile farklı olmalı). |
 | `DSH_TRUSTED_HOSTS` | boş | Reverse proxy / tünel alan adları (virgülle ayrılmış `host[:port]`). |
+| `DSH_WEB_AUTH_USERNAME` | `admin` | İlk açılışta otomatik oluşturulacak Web UI kullanıcı adı (şifre tanımlıysa). |
+| `DSH_WEB_AUTH_PASSWORD` | boş | İlk açılışta Web UI hesabı oluşturur (en az 8 karakter; mevcut hesabı ezmez, başlangıçta ortamdan temizlenir). |
+| `DSH_WEB_AUTH_PASSWORD_FILE` | boş | Web UI şifresini secret dosyasından okur (`DSH_WEB_AUTH_PASSWORD` boşsa). |
 | `DSH_TELEMETRY_DISABLED` | `1` | Telemetriyi kapatır. |
 | `DSH_MEM_LIMIT` | `6g` | `compose.yaml` için konteyner RAM limiti. |
 | `TZ` | `Europe/Istanbul` | Konteyner saat dilimi (`tzdata` kurulu). |

@@ -241,6 +241,8 @@ jobs:
             --name "$container" \
             --publish 127.0.0.1::3080 \
             --env DSH_TRUSTED_HOSTS=dsh-smoke.example \
+            --env DSH_WEB_AUTH_USERNAME=smokeadmin \
+            --env DSH_WEB_AUTH_PASSWORD=smoke-test-password-123 \
             "$TEST_IMAGE"
           if ! wait_until_healthy "$container"; then
             echo "Container did not become healthy" >&2
@@ -270,6 +272,9 @@ jobs:
             const entries = yaml.load(fs.readFileSync("/home/node/.dsh/profiles/web/cordis.patch.yml", "utf8"));
             const ego = entries.find((e) => e && e.id === "ego-browser");
             if (!ego || ego.config?.residentExecutor !== true) process.exit(1);
+            const creds = yaml.load(fs.readFileSync("/home/node/.dsh/.credentials.yaml", "utf8"));
+            const rec = creds?.records?.["web-auth/password"];
+            if (rec?.kind !== "grant" || rec?.payload?.username !== "smokeadmin" || rec?.payload?.password?.algo !== "scrypt") process.exit(1);
           '
 
           # Browser authentication is enforced even for trusted hosts.

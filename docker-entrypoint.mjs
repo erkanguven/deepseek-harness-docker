@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync } from 'node:crypto'
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -111,6 +112,68 @@ function syncWebPluginDefaults() {
   }
 }
 
+function seedWebAuthUser() {
+  loadSecretFile('DSH_WEB_AUTH_PASSWORD', 'DSH_WEB_AUTH_PASSWORD_FILE')
+  const password = process.env.DSH_WEB_AUTH_PASSWORD
+  const username = (process.env.DSH_WEB_AUTH_USERNAME || 'admin').trim()
+  delete process.env.DSH_WEB_AUTH_PASSWORD
+  delete process.env.DSH_WEB_AUTH_PASSWORD_FILE
+  delete process.env.DSH_WEB_AUTH_USERNAME
+  if (!password) return
+
+  if (password.length < 8) fail('DSH_WEB_AUTH_PASSWORD must be at least 8 characters')
+  if (!username || username.length > 64 || /\s/.test(username)) {
+    fail('DSH_WEB_AUTH_USERNAME must be 1-64 non-whitespace characters')
+  }
+
+  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+  const credFile = join(dshHome, '.credentials.yaml')
+  try {
+    const yaml = createRequire('/opt/deepseek-harness/package.json')('js-yaml')
+    let doc = { version: 1, records: {} }
+    try {
+      const raw = readFileSync(credFile, 'utf8')
+      const parsed = raw.trim() ? yaml.load(raw) : null
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) doc = parsed
+    } catch (error) {
+      if (!error || error.code !== 'ENOENT') throw error
+    }
+
+    doc.version ??= 1
+    doc.records ??= {}
+    if (doc.records['web-auth/password']) return
+
+    const N = 32768
+    const r = 8
+    const p = 1
+    const salt = randomBytes(16)
+    const derived = scryptSync(Buffer.from(password, 'utf8'), salt, 32, {
+      N, r, p, maxmem: Math.max(128 * N * r * 2, 64 * 1024 * 1024),
+    })
+    doc.records['web-auth/password'] = {
+      kind: 'grant',
+      payload: {
+        version: 1,
+        username,
+        password: {
+          algo: 'scrypt',
+          N,
+          r,
+          p,
+          salt: salt.toString('base64url'),
+          hash: derived.toString('base64url'),
+        },
+      },
+    }
+
+    mkdirSync(dshHome, { recursive: true })
+    writeFileSync(credFile, yaml.dump(doc, { lineWidth: -1 }), { encoding: 'utf8', mode: 0o600 })
+  } catch (error) {
+    if (error && (error.code === 'EACCES' || error.code === 'EROFS')) return
+    fail(`failed to seed web auth user: ${error?.message || error}`)
+  }
+}
+
 function runWeb(webArgs) {
   if (webArgs.includes('--help') || webArgs.includes('-h')) {
     runChild(process.execPath, ['--expose-internals', DSH_CLI, 'web', ...webArgs])
@@ -125,6 +188,7 @@ function runWeb(webArgs) {
   if (publicPort === internalPort) fail('DSH_PORT and DSH_INTERNAL_PORT must be different')
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
+  seedWebAuthUser()
   syncWebPluginDefaults()
   const trustedHosts = trustedHostsList()
   const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
