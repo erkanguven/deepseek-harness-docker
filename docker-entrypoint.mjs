@@ -110,6 +110,17 @@ function syncWebPluginDefaults() {
     if (error && (error.code === 'ENOENT' || error.code === 'EACCES' || error.code === 'EROFS')) return
     console.error(`docker-entrypoint: failed to sync web plugin defaults: ${error?.message || error}`)
   }
+
+  try {
+    const egoPkgPath = join(profileDir, 'node_modules', 'dsh-ego-browser', 'package.json')
+    const egoPkg = JSON.parse(readFileSync(egoPkgPath, 'utf8'))
+    if (typeof egoPkg.icon === 'string' && egoPkg.icon.startsWith('data:')) {
+      egoPkg.icon = './assets/icon.png'
+      writeFileSync(egoPkgPath, `${JSON.stringify(egoPkg, null, 2)}\n`, 'utf8')
+    }
+  } catch {
+    // Ignore when dsh-ego-browser is not installed or volume is read-only.
+  }
 }
 
 function seedWebAuthUser() {
