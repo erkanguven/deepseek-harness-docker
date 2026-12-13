@@ -15,7 +15,7 @@
 ## İmaj
 
 ```bash
-docker pull ghcr.io/erkanguven/deepseek-harness:0.2.2-rc.5
+docker pull ghcr.io/erkanguven/deepseek-harness:0.3.0-rc.1
 ```
 
 ## Hızlı Başlangıç (Docker Compose / Portainer)
@@ -23,7 +23,7 @@ docker pull ghcr.io/erkanguven/deepseek-harness:0.2.2-rc.5
 ```yaml
 services:
   deepseek-harness:
-    image: ghcr.io/erkanguven/deepseek-harness:0.2.2-rc.5
+    image: ghcr.io/erkanguven/deepseek-harness:0.3.0-rc.1
     container_name: deepseek-harness
     restart: unless-stopped
     security_opt:
