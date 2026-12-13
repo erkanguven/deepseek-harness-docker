@@ -267,6 +267,13 @@ jobs:
             '.type == "server-response" and .result.ok == true and (.result.value.namespaces | type == "array")' \
             <<<"$settings_response" >/dev/null
 
+          magpie_status=$(curl --fail --silent --show-error --max-time 5 \
+            --cookie "$jar" --cookie-jar "$jar" \
+            --header 'Host: dsh-smoke.example' \
+            --header 'Sec-Fetch-Site: same-origin' \
+            "http://127.0.0.1:${host_port}/api/dsh-magpie/status")
+          jq --exit-status '.ok == true' <<<"$magpie_status" >/dev/null
+
           docker exec "$container" node -e '
             const fs = require("node:fs");
             const { createRequire } = require("node:module");
