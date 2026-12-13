@@ -12,9 +12,9 @@
   "bugs": {
     "url": "https://github.com/erkanguven/deepseek-harness-docker/issues"
   },
-  "packageManager": "npm@11.6.2",
+  "packageManager": "npm@11.21.3",
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.22.3 || >=26.13.1"
   },
   "dependencies": {
     "@deepseek-ai/dsh": "0.3.0-rc.1",
