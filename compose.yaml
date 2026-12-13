@@ -4,7 +4,7 @@ services:
   deepseek-harness:
     build:
       context: .
-    image: ${DEEPSEEK_HARNESS_IMAGE:-ghcr.io/erkanguven/deepseek-harness:0.2.2-rc.5}
+    image: ${DEEPSEEK_HARNESS_IMAGE:-ghcr.io/erkanguven/deepseek-harness:0.3.0-rc.1}
     restart: unless-stopped
     ports:
       # DeepSeek Harness can execute commands in the workspace. The web UI
