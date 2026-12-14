@@ -421,15 +421,16 @@ export async function startUrnetworkBridge({
           const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
           const enabled = Boolean(body.enabled)
           const upstream = sanitizeUpstream(body.upstream)
-          const prevHost = state.upstream?.host || ''
-          const nextHost = upstream?.host || ''
+          const upstreamKey = (u) => (u ? `${u.scheme}:${u.host}:${u.port}` : '')
+          const prevKey = upstreamKey(state.upstream)
+          const nextKey = upstreamKey(upstream)
           const prevEnabled = state.enabled
           state = { enabled, upstream }
 
           // Cut stale tunnels immediately so Turn Off stops quota usage,
-          // country/IP switches take effect on keep-alive clients, and
+          // country/IP/port switches take effect on keep-alive clients, and
           // Turn On moves existing external connections into URnetwork.
-          if (!enabled || (prevEnabled && prevHost !== nextHost)) {
+          if (!enabled || (prevEnabled && prevKey !== nextKey)) {
             destroyBucket(proxiedSockets)
           }
           if (enabled && !prevEnabled) {
@@ -438,7 +439,7 @@ export async function startUrnetworkBridge({
 
           if (!enabled || !upstream) {
             stats.connectedSince = null
-          } else if (!prevEnabled || prevHost !== nextHost) {
+          } else if (!prevEnabled || prevKey !== nextKey) {
             stats.connectedSince = Date.now()
           }
           return sendControlJson(res, 200, {
