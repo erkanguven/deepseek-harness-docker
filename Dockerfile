@@ -139,7 +139,7 @@ ARG DSH_EGO_BROWSER_VERSION=0.17.1
 ARG DSH_BETTER_SIDEBAR_REF=b79b70ba1a5d098d8e3eaa98d0b98b8bbd4b8b72
 ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
 ARG DSH_MAGPIE_REF=dc637c9d8635658d5b37982c83509a9f73c5753f
-ARG DSH_URNETWORK_PROXY_REF=a7891af925d0304cdef87b32a9f0c015a856bc80
+ARG DSH_URNETWORK_PROXY_REF=5ea8c73d189d2a4236c3637f591c8f59bec0c1fe
 RUN dsh plugin --profile web allow-version "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" --dsh-version "${DSH_VERSION}" --accept-risk \
     && dsh plugin --profile web allow-version "dsh-session-wipe@1.0.0" --dsh-version "${DSH_VERSION}" --accept-risk \
     && dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
