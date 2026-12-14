@@ -84,6 +84,10 @@ function writeSocketError(socket, statusLine = 'HTTP/1.1 502 Bad Gateway') {
   }
 }
 
+function utcDayKey() {
+  return new Date().toISOString().slice(0, 10)
+}
+
 export async function startUrnetworkBridge({
   proxyPort = 3089,
   dshHome = process.env.DSH_HOME || '/home/node/.dsh',
@@ -91,6 +95,56 @@ export async function startUrnetworkBridge({
 } = {}) {
   const controlToken = randomBytes(32).toString('hex')
   let state = loadInitialState(dshHome)
+
+  const stats = {
+    activeConnections: 0,
+    requestsProxied: 0,
+    requestsDirect: 0,
+    errors502: 0,
+    bytesDown: 0,
+    bytesUp: 0,
+    dayKey: utcDayKey(),
+    todayBytesDown: 0,
+    todayBytesUp: 0,
+    connectedSince: state.enabled && state.upstream ? Date.now() : null,
+  }
+
+  function rollDayIfNeeded() {
+    const key = utcDayKey()
+    if (stats.dayKey !== key) {
+      stats.dayKey = key
+      stats.todayBytesDown = 0
+      stats.todayBytesUp = 0
+    }
+  }
+
+  function addBytes(up, down) {
+    if (!up && !down) return
+    rollDayIfNeeded()
+    if (up > 0) {
+      stats.bytesUp += up
+      stats.todayBytesUp += up
+    }
+    if (down > 0) {
+      stats.bytesDown += down
+      stats.todayBytesDown += down
+    }
+  }
+
+  function snapshotStats() {
+    rollDayIfNeeded()
+    return {
+      activeConnections: stats.activeConnections,
+      requestsProxied: stats.requestsProxied,
+      requestsDirect: stats.requestsDirect,
+      errors502: stats.errors502,
+      bytesDown: stats.bytesDown,
+      bytesUp: stats.bytesUp,
+      todayBytesDown: stats.todayBytesDown,
+      todayBytesUp: stats.todayBytesUp,
+      connectedSince: stats.connectedSince,
+    }
+  }
 
   try {
     mkdirSync(dirname(tokenFile), { recursive: true })
@@ -121,10 +175,14 @@ export async function startUrnetworkBridge({
 
     if (useUpstream && !state.upstream) {
       // Fail-closed: never fall back to direct when enabled without an upstream.
+      stats.errors502 += 1
       res.writeHead(502, { 'Content-Type': 'text/plain' })
       res.end('URnetwork proxy enabled but no upstream configured (fail-closed)')
       return
     }
+
+    if (useUpstream) stats.requestsProxied += 1
+    else stats.requestsDirect += 1
 
     const headers = { ...req.headers }
     delete headers['proxy-connection']
@@ -147,8 +205,10 @@ export async function startUrnetworkBridge({
         timeout: 30_000,
       }, (upRes) => {
         res.writeHead(upRes.statusCode || 502, upRes.headers)
+        upRes.on('data', (chunk) => addBytes(0, chunk.length))
         upRes.pipe(res)
       })
+      req.on('data', (chunk) => addBytes(chunk.length, 0))
     } else {
       const transport = targetUrl.protocol === 'https:' ? https : http
       upstreamReq = transport.request({
@@ -169,6 +229,7 @@ export async function startUrnetworkBridge({
 
     upstreamReq.on('timeout', () => upstreamReq.destroy(new Error('Upstream timeout')))
     upstreamReq.on('error', () => {
+      if (useUpstream) stats.errors502 += 1
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'text/plain' })
       }
@@ -190,7 +251,18 @@ export async function startUrnetworkBridge({
     const useUpstream = state.enabled && !bypass
 
     if (!useUpstream) {
+      stats.requestsDirect += 1
       const remote = track(net.connect({ host: target.host, port: target.port }))
+      stats.activeConnections += 1
+      let countedDown = false
+      const decActive = () => {
+        if (countedDown) return
+        countedDown = true
+        stats.activeConnections = Math.max(0, stats.activeConnections - 1)
+      }
+      clientSocket.once('close', decActive)
+      remote.once('close', decActive)
+
       const cleanup = () => {
         clientSocket.destroy()
         remote.destroy()
@@ -209,8 +281,18 @@ export async function startUrnetworkBridge({
     // Fail-closed: enabled without upstream must reject with 502.
     const up = state.upstream
     if (!up) {
+      stats.errors502 += 1
       writeSocketError(clientSocket)
       return
+    }
+
+    stats.requestsProxied += 1
+    stats.activeConnections += 1
+    let countedDown = false
+    const decActive = () => {
+      if (countedDown) return
+      countedDown = true
+      stats.activeConnections = Math.max(0, stats.activeConnections - 1)
     }
 
     const connectOpts = up.scheme === 'https'
@@ -221,13 +303,20 @@ export async function startUrnetworkBridge({
       up.scheme === 'https' ? tls.connect(connectOpts) : net.connect(connectOpts),
     )
 
+    clientSocket.once('close', decActive)
+    remote.once('close', decActive)
+
     let established = false
     let respBuf = Buffer.alloc(0)
     const authority = target.host.includes(':') ? `[${target.host}]:${target.port}` : `${target.host}:${target.port}`
 
     const onError = () => {
-      if (!established) writeSocketError(clientSocket)
-      else clientSocket.destroy()
+      if (!established) {
+        stats.errors502 += 1
+        writeSocketError(clientSocket)
+      } else {
+        clientSocket.destroy()
+      }
       remote.destroy()
     }
 
@@ -259,8 +348,16 @@ export async function startUrnetworkBridge({
       established = true
       clientSocket.write('HTTP/1.1 200 Connection Established\r\n\r\n')
       const extra = respBuf.subarray(idx + 4)
-      if (extra.length) clientSocket.write(extra)
-      if (head && head.length) remote.write(head)
+      if (extra.length) {
+        addBytes(0, extra.length)
+        clientSocket.write(extra)
+      }
+      if (head && head.length) {
+        addBytes(head.length, 0)
+        remote.write(head)
+      }
+      remote.on('data', (c) => addBytes(0, c.length))
+      clientSocket.on('data', (c) => addBytes(c.length, 0))
       remote.pipe(clientSocket)
       clientSocket.pipe(remote)
     }
@@ -281,7 +378,16 @@ export async function startUrnetworkBridge({
         ok: true,
         enabled: state.enabled,
         hasUpstream: Boolean(state.upstream),
+        stats: snapshotStats(),
       })
+    }
+    if (req.url === '/stats/reset' && req.method === 'POST') {
+      stats.requestsProxied = 0
+      stats.requestsDirect = 0
+      stats.errors502 = 0
+      stats.bytesDown = 0
+      stats.bytesUp = 0
+      return sendControlJson(res, 200, { ok: true, stats: snapshotStats() })
     }
     if (req.url === '/config' && req.method === 'POST') {
       const chunks = []
@@ -295,11 +401,20 @@ export async function startUrnetworkBridge({
           const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
           const enabled = Boolean(body.enabled)
           const upstream = sanitizeUpstream(body.upstream)
+          const prevHost = state.upstream?.host || ''
+          const nextHost = upstream?.host || ''
+          const prevEnabled = state.enabled
           state = { enabled, upstream }
+          if (!enabled || !upstream) {
+            stats.connectedSince = null
+          } else if (!prevEnabled || prevHost !== nextHost) {
+            stats.connectedSince = Date.now()
+          }
           return sendControlJson(res, 200, {
             ok: true,
             enabled: state.enabled,
             hasUpstream: Boolean(state.upstream),
+            stats: snapshotStats(),
           })
         } catch {
           return sendControlJson(res, 400, { ok: false, error: 'invalid json' })
