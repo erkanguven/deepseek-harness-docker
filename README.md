@@ -6,11 +6,24 @@
 
 ## Özellikler
 
-- **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli), `@deepseek-ai/dsh@0.3.0-rc.1` (`ARG DSH_VERSION`), `tini` ve non-root `node` (UID 1000).
+- **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli), `@deepseek-ai/dsh@0.3.0-rc.2` (`ARG DSH_VERSION`), `tini` ve non-root `node` (UID 1000).
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
-- **Ön-Kurulu Eklentiler:** `dsh-web-password-auth@0.8.3`, `dsh-ego-browser@0.17.1`, `dsh-better-sidebar` (`github:erkanguven/DSH-better-sidebar`, `v0.35.1` + dosya/klasör boyutu & indir/kopyala butonları), `dsh-session-wipe` (`github:erkanguven/dsh-session-wipe`), `dsh-magpie` (`github:erkanguven/dsh-magpie`), `dsh-urnetwork-proxy` (`github:erkanguven/dsh-urnetwork-proxy`, yerleşik fail-closed yerel proxy köprüsü ile `web` profiline ön-kurulu).
+- **Tek Kaynaklı Eklenti Ekosistemi:** Tüm ön-kurulu eklentiler `erkanguven/*` GitHub depolarından tam commit SHA ile sabitlenerek `web` profiline kurulur (aşağıdaki tabloya bakın).
 - **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ve `--no-sandbox` için `chromium-nosandbox` wrapper'ı ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `fonts-wqy-microhei`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`, `openpyxl`, `python-docx`, `python-pptx`, `pypdf`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tesseract-ocr`, `tesseract-ocr-tur`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH`, `PUPPETEER_EXECUTABLE_PATH`, `EGO_LINUX_CHROME` ve `EGO_LINUX_HEADLESS` hazır tanımlıdır.)
-- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG ayar/veri dizinleri, `npm`/`pnpm`/`uv`/`pip` araçları, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh-home`) altında saklanır. Paket yöneticisi/XDG önbellekleri `/tmp/.cache` altındadır; `dsh-ego-browser` (`ego-lite-linux`) state/data dizinleri Landlock uyumu için entrypoint tarafından `/workspace/.ego-real` altına otomatik symlink'lenir.
+- **Tek Volume Tam Kalıcılık (`/home/node/.dsh`):** DSH verileri, eklentiler, XDG ayar/veri dizinleri, `npm`/`pnpm`/`uv`/`pip` araçları, `git` ayarları, `bash`/`less` geçmişi ve `/home/node/.ssh` symlink'i tek bir volume (`dsh_home`) altında saklanır. Paket yöneticisi/XDG önbellekleri `/tmp/.cache` altındadır; `dsh-ego-browser` (`ego-lite-linux`) state/data dizinleri Landlock uyumu için entrypoint tarafından `/workspace/.ego-real` altına otomatik symlink'lenir.
+
+## Ekosistem (Ön-Kurulu Eklentiler)
+
+Bu depo ekosistemin ana merkezidir. Tüm eklentiler `github:erkanguven/<repo>#<commit-sha>` üzerinden sabitlenerek kurulur:
+
+| Eklenti | Tür | Upstream | Özet |
+|---|---|---|---|
+| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | URnetwork proxy kontrol paneli, canlı ülke değişimi, Rotate IP ve yerleşik fail-closed yerel köprü (`127.0.0.1:3089`). |
+| [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Özgün** | — | Önizlemeli, karantina tabanlı güvenli oturum kalıcı silme. |
+| [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.35.1` + dosya/klasör boyutu sütunu, indir/ZIP/kopyala aksiyonları (`prebuilt` dalı). |
+| [`erkanguven/dsh-magpie`](https://github.com/erkanguven/dsh-magpie) | **Yamalı Fork** | [`MuChen969/dsh-magpie`](https://github.com/MuChen969/dsh-magpie) | Linux/Docker headless motor, reverse-proxy 403, `fs.watch` model senkronu ve proxy pass-through yamaları. |
+| [`erkanguven/dsh-web-password-auth`](https://github.com/erkanguven/dsh-web-password-auth) | **Upstream Fork** | [`Lstions/dsh-web-password-auth`](https://github.com/Lstions/dsh-web-password-auth) | Web UI şifreli giriş, kalıcı oturum ve isteğe bağlı TOTP (`0.9.0`, DSH 0.3 uyumlu). |
+| [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent tarayıcı eklentisi (`0.17.2`, headless Chromium + `residentExecutor: true` varsayılanı). |
 
 ## İmaj
 
@@ -61,6 +74,8 @@ volumes:
 | `DSH_WEB_AUTH_USERNAME` | `admin` | İlk açılışta otomatik oluşturulacak Web UI kullanıcı adı (şifre tanımlıysa). |
 | `DSH_WEB_AUTH_PASSWORD` | boş | İlk açılışta Web UI hesabı oluşturur (en az 8 karakter; mevcut hesabı ezmez, başlangıçta ortamdan temizlenir). |
 | `DSH_WEB_AUTH_PASSWORD_FILE` | boş | Web UI şifresini secret dosyasından okur (`DSH_WEB_AUTH_PASSWORD` boşsa). |
+| `DSH_URNETWORK_API_KEY` | boş | İlk açılışta `dsh-urnetwork-proxy` için `urn_...` API anahtarını yazar (mevcut dosyayı ezmez, başlangıçta ortamdan temizlenir). |
+| `DSH_URNETWORK_API_KEY_FILE` | boş | URnetwork API anahtarını secret dosyasından okur (`DSH_URNETWORK_API_KEY` boşsa). |
 | `DSH_TELEMETRY_DISABLED` | `1` | Telemetriyi kapatır. |
 | `DSH_MEM_LIMIT` | `6g` | `compose.yaml` için konteyner RAM limiti. |
 | `TZ` | `Europe/Istanbul` | Konteyner saat dilimi (`tzdata` kurulu). |
