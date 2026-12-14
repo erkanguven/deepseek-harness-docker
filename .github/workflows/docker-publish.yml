@@ -126,7 +126,7 @@ jobs:
 
           container=deepseek-harness-smoke
           cleanup() {
-            docker logs "$container" 2>/dev/null || true
+            docker logs "$container" 2>&1 || true
             docker rm --force "$container" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
