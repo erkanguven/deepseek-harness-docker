@@ -86,7 +86,7 @@ RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
     && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"\n' \
        > /usr/local/bin/chromium-nosandbox \
     && chmod +x /usr/local/bin/chromium-nosandbox \
-    && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif openpyxl python-docx python-pptx pypdf
+    && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif openpyxl python-docx python-pptx pypdf pyyaml requests
 
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
@@ -137,11 +137,10 @@ USER node
 ARG DSH_WEB_PASSWORD_AUTH_REF=3392b4c40e1d1fab1806cdcb03bed362d0c19f97
 ARG DSH_EGO_BROWSER_REF=94f2e9c0742f2943a3180af91009441da0178dd5
 ARG DSH_BETTER_SIDEBAR_REF=b79b70ba1a5d098d8e3eaa98d0b98b8bbd4b8b72
-ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
+ARG DSH_SESSION_WIPE_REF=f2fabcbbc13c75573619e8d2ceab18969489b3d5
 ARG DSH_MAGPIE_REF=d093a17ec4270b56c35174da6e9afe316171bc95
 ARG DSH_URNETWORK_PROXY_REF=46679f794853db189c6dc3eea09c66920c1d75fc
-RUN dsh plugin --profile web allow-version "dsh-session-wipe@1.0.0" --dsh-version "${DSH_VERSION}" --accept-risk \
-    && dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \
+RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-ego-browser#${DSH_EGO_BROWSER_REF}" \
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
