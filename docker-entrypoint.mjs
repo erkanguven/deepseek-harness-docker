@@ -107,10 +107,80 @@ function syncWebPluginDefaults() {
       }
     }
 
+    let settingsGeneral = entries.find((e) => e && typeof e === 'object' && e.id === 'ui-settings-general')
+    if (!settingsGeneral) {
+      settingsGeneral = { id: 'ui-settings-general', config: {} }
+      entries.push(settingsGeneral)
+      changed = true
+    }
+    settingsGeneral.config ??= {}
+    if (settingsGeneral.config.welcomeNoticeVersion === undefined) {
+      settingsGeneral.config.welcomeNoticeVersion = '2026-09-28.1'
+      changed = true
+    }
+
+    let settingsModels = entries.find((e) => e && typeof e === 'object' && e.id === 'ui-settings-models')
+    if (!settingsModels) {
+      settingsModels = { id: 'ui-settings-models', config: {} }
+      entries.push(settingsModels)
+      changed = true
+    }
+    settingsModels.config ??= {}
+    if (settingsModels.config.credentialOnboarding === undefined) {
+      settingsModels.config.credentialOnboarding = false
+      changed = true
+    }
+
     if (changed) writeFileSync(patchFile, yaml.dump(entries, { lineWidth: -1 }), 'utf8')
   } catch (error) {
     if (error && (error.code === 'ENOENT' || error.code === 'EACCES' || error.code === 'EROFS')) return
     console.error(`docker-entrypoint: failed to sync web plugin defaults: ${error?.message || error}`)
+  }
+}
+
+function seedDefaultWorkspace() {
+  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+  const storagesDir = join(dshHome, 'storages')
+  const workspaceFile = join(storagesDir, 'workspace.json')
+  if (existsSync(workspaceFile)) return
+
+  const workspaceDir = '/workspace'
+  let canonicalPath
+  try {
+    canonicalPath = realpathSync(workspaceDir)
+  } catch {
+    return
+  }
+
+  try {
+    mkdirSync(storagesDir, { recursive: true, mode: 0o700 })
+    const id = randomUUID()
+    const now = new Date().toISOString()
+    const doc = {
+      unit: { name: 'workspace', version: 2 },
+      global: {
+        initialized: true,
+        defaultWorkspaceId: id,
+        workspaceIds: [id],
+        archivedSessionIds: [],
+        pinnedSessionIds: [],
+      },
+      tables: {
+        workspaces: {
+          [id]: {
+            path: canonicalPath,
+            title: 'workspace',
+            sessionIds: [],
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+      },
+    }
+    writeFileSync(workspaceFile, `${JSON.stringify(doc, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+  } catch (error) {
+    if (error && (error.code === 'EACCES' || error.code === 'EROFS')) return
+    console.error(`docker-entrypoint: failed to seed default workspace: ${error?.message || error}`)
   }
 }
 
@@ -239,6 +309,7 @@ async function runWeb(webArgs) {
   seedWebAuthUser()
   seedUrnetworkAuth()
   syncWebPluginDefaults()
+  seedDefaultWorkspace()
   const trustedHosts = trustedHostsList()
   const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
 

@@ -268,6 +268,18 @@ jobs:
             '.type == "server-response" and .result.ok == true and (.result.value.namespaces | type == "array")' \
             <<<"$settings_response" >/dev/null
 
+          workspace_response=$(curl --fail --silent --show-error --max-time 5 \
+            --cookie "$jar" --cookie-jar "$jar" \
+            --header 'Host: dsh-smoke.example' \
+            --header 'Origin: https://dsh-smoke.example' \
+            --header 'Sec-Fetch-Site: same-origin' \
+            --header 'Content-Type: application/json' \
+            --data "$(rpc_body workspace/initializeDefault)" \
+            "http://127.0.0.1:${host_port}/api/workspace/initializeDefault")
+          jq --exit-status \
+            '.type == "server-response" and .result.ok == true and .result.value.workspace.path == "/workspace"' \
+            <<<"$workspace_response" >/dev/null
+
           magpie_status=$(curl --fail --silent --show-error --max-time 5 \
             --cookie "$jar" --cookie-jar "$jar" \
             --header 'Host: dsh-smoke.example' \
@@ -289,6 +301,13 @@ jobs:
             const entries = yaml.load(fs.readFileSync("/home/node/.dsh/profiles/web/cordis.patch.yml", "utf8"));
             const ego = entries.find((e) => e && e.id === "ego-browser");
             if (!ego || ego.config?.residentExecutor !== true) process.exit(1);
+            const gen = entries.find((e) => e && e.id === "ui-settings-general");
+            if (!gen || gen.config?.welcomeNoticeVersion !== "2026-09-28.1") process.exit(1);
+            const models = entries.find((e) => e && e.id === "ui-settings-models");
+            if (!models || models.config?.credentialOnboarding !== false) process.exit(1);
+            const ws = JSON.parse(fs.readFileSync("/home/node/.dsh/storages/workspace.json", "utf8"));
+            const defId = ws?.global?.defaultWorkspaceId;
+            if (!defId || ws?.tables?.workspaces?.[defId]?.path !== "/workspace") process.exit(1);
             const creds = yaml.load(fs.readFileSync("/home/node/.dsh/.credentials.yaml", "utf8"));
             const rec = creds?.records?.["web-auth/password"];
             if (rec?.kind !== "grant" || rec?.payload?.username !== "smokeadmin" || rec?.payload?.password?.algo !== "scrypt") process.exit(1);
