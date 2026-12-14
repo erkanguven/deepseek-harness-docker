@@ -197,6 +197,7 @@ jobs:
             dsh plugin --profile web list | grep -q "dsh-better-sidebar"
             dsh plugin --profile web list | grep -q "dsh-session-wipe"
             dsh plugin --profile web list | grep -q "dsh-magpie"
+            dsh plugin --profile web list | grep -q "dsh-urnetwork-proxy"
           '
 
           # Upstream 0.2.0 requires browser authentication: `dsh web` prints a
@@ -273,6 +274,13 @@ jobs:
             --header 'Sec-Fetch-Site: same-origin' \
             "http://127.0.0.1:${host_port}/api/dsh-magpie/status")
           jq --exit-status '.ok == true' <<<"$magpie_status" >/dev/null
+
+          urnetwork_status=$(curl --fail --silent --show-error --max-time 5 \
+            --cookie "$jar" --cookie-jar "$jar" \
+            --header 'Host: dsh-smoke.example' \
+            --header 'Sec-Fetch-Site: same-origin' \
+            "http://127.0.0.1:${host_port}/api/dsh-urnetwork-proxy/status")
+          jq --exit-status '.ok == true and .bridge.available == true and .enabled == false' <<<"$urnetwork_status" >/dev/null
 
           docker exec "$container" node -e '
             const fs = require("node:fs");

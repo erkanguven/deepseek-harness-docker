@@ -124,7 +124,7 @@ ENV LANG=C.UTF-8 \
 WORKDIR /workspace
 
 COPY --from=dependencies --chown=node:node /opt/deepseek-harness /opt/deepseek-harness
-COPY --chown=node:node docker-entrypoint.mjs /usr/local/bin/docker-entrypoint.mjs
+COPY --chown=node:node docker-entrypoint.mjs urnetwork-bridge.mjs /usr/local/bin/
 
 RUN mkdir -p /home/node/.dsh/.ssh /workspace \
     && chmod 700 /home/node/.dsh/.ssh \
@@ -138,7 +138,8 @@ ARG DSH_WEB_PASSWORD_AUTH_VERSION=0.8.3
 ARG DSH_EGO_BROWSER_VERSION=0.17.1
 ARG DSH_BETTER_SIDEBAR_REF=b79b70ba1a5d098d8e3eaa98d0b98b8bbd4b8b72
 ARG DSH_SESSION_WIPE_REF=9f4dbb47e293ed627b91a985ea328c971f99c31d
-ARG DSH_MAGPIE_REF=5cba165cedf8a2f8154c5d94cb1d1e8d8a7930e1
+ARG DSH_MAGPIE_REF=dc637c9d8635658d5b37982c83509a9f73c5753f
+ARG DSH_URNETWORK_PROXY_REF=c050d02ad1521fc73b4364247cada96c2986674a
 RUN dsh plugin --profile web allow-version "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" --dsh-version "${DSH_VERSION}" --accept-risk \
     && dsh plugin --profile web allow-version "dsh-session-wipe@1.0.0" --dsh-version "${DSH_VERSION}" --accept-risk \
     && dsh plugin --profile web add "dsh-web-password-auth@${DSH_WEB_PASSWORD_AUTH_VERSION}" \
@@ -146,6 +147,7 @@ RUN dsh plugin --profile web allow-version "dsh-web-password-auth@${DSH_WEB_PASS
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-magpie#${DSH_MAGPIE_REF}" \
+    && dsh plugin --profile web add "github:erkanguven/dsh-urnetwork-proxy#${DSH_URNETWORK_PROXY_REF}" \
     && rm -rf /tmp/.cache
 
 EXPOSE 3080

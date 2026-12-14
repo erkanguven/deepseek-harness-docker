@@ -4,9 +4,11 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { createServer, connect } from 'node:net'
 import { spawn } from 'node:child_process'
+import { startUrnetworkBridge } from './urnetwork-bridge.mjs'
 
 const DEFAULT_PUBLIC_PORT = 3080
 const DEFAULT_INTERNAL_PORT = 3081
+const DEFAULT_URNETWORK_BRIDGE_PORT = 3089
 const DSH_CLI = '/opt/deepseek-harness/node_modules/@deepseek-ai/dsh/lib/bin.js'
 const SHUTDOWN_TIMEOUT_MS = 7000
 
@@ -174,7 +176,23 @@ function seedWebAuthUser() {
   }
 }
 
-function runWeb(webArgs) {
+function mergeNoProxy(existing, required) {
+  const seen = new Set()
+  const out = []
+  for (const raw of [existing || '', required || '']) {
+    for (const part of raw.split(',')) {
+      const v = part.trim()
+      if (!v) continue
+      const key = v.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(v)
+    }
+  }
+  return out.join(',')
+}
+
+async function runWeb(webArgs) {
   if (webArgs.includes('--help') || webArgs.includes('-h')) {
     runChild(process.execPath, ['--expose-internals', DSH_CLI, 'web', ...webArgs])
     return
@@ -193,6 +211,25 @@ function runWeb(webArgs) {
   const trustedHosts = trustedHostsList()
   const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
 
+  const childEnv = { ...process.env }
+  let urnetworkBridge = null
+  const bridgeDisabled = process.env.DSH_URNETWORK_BRIDGE === '0'
+  const userSuppliedProxy = Boolean(process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy)
+
+  if (!bridgeDisabled && !userSuppliedProxy) {
+    const bridgePort = parsePort('DSH_URNETWORK_BRIDGE_PORT', DEFAULT_URNETWORK_BRIDGE_PORT)
+    const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+    urnetworkBridge = await startUrnetworkBridge({ proxyPort: bridgePort, dshHome })
+    childEnv.HTTP_PROXY = urnetworkBridge.proxyUrl
+    childEnv.HTTPS_PROXY = urnetworkBridge.proxyUrl
+    childEnv.NO_PROXY = mergeNoProxy(childEnv.NO_PROXY || childEnv.no_proxy, '127.0.0.1,localhost,::1,api.bringyour.com')
+    if (!childEnv.EGO_LINUX_PROXY) childEnv.EGO_LINUX_PROXY = urnetworkBridge.proxyUrl
+    childEnv.DSH_URNETWORK_BRIDGE_URL = urnetworkBridge.proxyUrl
+    childEnv.DSH_URNETWORK_BRIDGE_CONTROL_URL = urnetworkBridge.controlUrl
+    childEnv.DSH_URNETWORK_BRIDGE_TOKEN_FILE = urnetworkBridge.tokenFile
+    console.log(`deepseek-harness-docker: local URnetwork bridge listening on ${urnetworkBridge.proxyUrl}`)
+  }
+
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
   // this required runtime flag, so launch the CLI with Node explicitly.
@@ -206,7 +243,7 @@ function runWeb(webArgs) {
     ...trustedArgs,
   ], {
     cwd: process.cwd(),
-    env: process.env,
+    env: childEnv,
     stdio: 'inherit',
   })
 
@@ -235,6 +272,7 @@ function runWeb(webArgs) {
   let exitCode = 1
   const closeProxy = () => {
     server.close()
+    urnetworkBridge?.close()
     for (const socket of sockets) socket.destroy()
   }
   const stop = (signal) => {
@@ -312,9 +350,9 @@ if (args.length === 0) args = ['web']
 ensurePersistentDirs()
 
 if (args[0] === 'web') {
-  runWeb(args.slice(1))
+  runWeb(args.slice(1)).catch((error) => fail(`failed to start web server: ${error?.message || error}`))
 } else if (args[0] === 'dsh' && args[1] === 'web') {
-  runWeb(args.slice(2))
+  runWeb(args.slice(2)).catch((error) => fail(`failed to start web server: ${error?.message || error}`))
 } else if (args[0].startsWith('-')) {
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
   runChild('dsh', args)
