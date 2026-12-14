@@ -17,6 +17,7 @@ services:
       DSH_TELEMETRY_DISABLED: ${DSH_TELEMETRY_DISABLED-1}
       DSH_WEB_AUTH_USERNAME: ${DSH_WEB_AUTH_USERNAME:-}
       DSH_WEB_AUTH_PASSWORD: ${DSH_WEB_AUTH_PASSWORD:-}
+      DSH_URNETWORK_API_KEY: ${DSH_URNETWORK_API_KEY:-}
       TZ: ${TZ:-Europe/Istanbul}
     volumes:
       - dsh-home:/home/node/.dsh

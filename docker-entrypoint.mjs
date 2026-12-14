@@ -176,6 +176,36 @@ function seedWebAuthUser() {
   }
 }
 
+function seedUrnetworkAuth() {
+  loadSecretFile('DSH_URNETWORK_API_KEY', 'DSH_URNETWORK_API_KEY_FILE')
+  const token = (process.env.DSH_URNETWORK_API_KEY || '').trim()
+  delete process.env.DSH_URNETWORK_API_KEY
+  delete process.env.DSH_URNETWORK_API_KEY_FILE
+  if (!token) return
+
+  const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
+  const dataDir = join(dshHome, 'data', 'dsh-urnetwork-proxy')
+  const authFile = join(dataDir, 'auth.json')
+  try {
+    try {
+      const existing = JSON.parse(readFileSync(authFile, 'utf8'))
+      if (existing && typeof existing.token === 'string' && existing.token.trim()) return
+    } catch (error) {
+      if (error && error.code !== 'ENOENT') return
+    }
+    mkdirSync(dataDir, { recursive: true, mode: 0o700 })
+    const payload = {
+      token,
+      tokenType: token.startsWith('urn_') ? 'api_key' : 'jwt',
+      networkName: '',
+    }
+    writeFileSync(authFile, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+  } catch (error) {
+    if (error && (error.code === 'EACCES' || error.code === 'EROFS')) return
+    console.error(`docker-entrypoint: failed to seed URnetwork auth: ${error?.message || error}`)
+  }
+}
+
 function mergeNoProxy(existing, required) {
   const seen = new Set()
   const out = []
@@ -207,6 +237,7 @@ async function runWeb(webArgs) {
 
   loadSecretFile('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY_FILE')
   seedWebAuthUser()
+  seedUrnetworkAuth()
   syncWebPluginDefaults()
   const trustedHosts = trustedHostsList()
   const trustedArgs = trustedHosts.length === 0 ? [] : ['--trusted-host', ...trustedHosts]
