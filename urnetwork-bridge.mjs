@@ -97,7 +97,8 @@ export async function startUrnetworkBridge({
   let state = loadInitialState(dshHome)
 
   const stats = {
-    activeConnections: 0,
+    activeProxied: 0,
+    activeDirect: 0,
     requestsProxied: 0,
     requestsDirect: 0,
     errors502: 0,
@@ -134,7 +135,9 @@ export async function startUrnetworkBridge({
   function snapshotStats() {
     rollDayIfNeeded()
     return {
-      activeConnections: stats.activeConnections,
+      activeConnections: stats.activeProxied + stats.activeDirect,
+      activeProxied: stats.activeProxied,
+      activeDirect: stats.activeDirect,
       requestsProxied: stats.requestsProxied,
       requestsDirect: stats.requestsDirect,
       errors502: stats.errors502,
@@ -154,10 +157,22 @@ export async function startUrnetworkBridge({
   }
 
   const activeSockets = new Set()
-  const track = (sock) => {
+  const proxiedSockets = new Set()
+  const directExternalSockets = new Set()
+  const track = (sock, bucket = null) => {
     activeSockets.add(sock)
-    sock.once('close', () => activeSockets.delete(sock))
+    if (bucket) bucket.add(sock)
+    sock.once('close', () => {
+      activeSockets.delete(sock)
+      if (bucket) bucket.delete(sock)
+    })
     return sock
+  }
+  const destroyBucket = (bucket) => {
+    for (const s of [...bucket]) {
+      try { s.destroy() } catch {}
+    }
+    bucket.clear()
   }
 
   const proxyServer = http.createServer((req, res) => {
@@ -240,9 +255,9 @@ export async function startUrnetworkBridge({
   })
 
   proxyServer.on('connect', (req, clientSocket, head) => {
-    track(clientSocket)
     const target = parseAuthority(req.url, 443)
     if (!target) {
+      track(clientSocket)
       writeSocketError(clientSocket, 'HTTP/1.1 400 Bad Request')
       return
     }
@@ -251,14 +266,16 @@ export async function startUrnetworkBridge({
     const useUpstream = state.enabled && !bypass
 
     if (!useUpstream) {
+      const bucket = bypass ? null : directExternalSockets
+      track(clientSocket, bucket)
       stats.requestsDirect += 1
-      const remote = track(net.connect({ host: target.host, port: target.port }))
-      stats.activeConnections += 1
+      const remote = track(net.connect({ host: target.host, port: target.port }), bucket)
+      stats.activeDirect += 1
       let countedDown = false
       const decActive = () => {
         if (countedDown) return
         countedDown = true
-        stats.activeConnections = Math.max(0, stats.activeConnections - 1)
+        stats.activeDirect = Math.max(0, stats.activeDirect - 1)
       }
       clientSocket.once('close', decActive)
       remote.once('close', decActive)
@@ -281,18 +298,20 @@ export async function startUrnetworkBridge({
     // Fail-closed: enabled without upstream must reject with 502.
     const up = state.upstream
     if (!up) {
+      track(clientSocket)
       stats.errors502 += 1
       writeSocketError(clientSocket)
       return
     }
 
+    track(clientSocket, proxiedSockets)
     stats.requestsProxied += 1
-    stats.activeConnections += 1
+    stats.activeProxied += 1
     let countedDown = false
     const decActive = () => {
       if (countedDown) return
       countedDown = true
-      stats.activeConnections = Math.max(0, stats.activeConnections - 1)
+      stats.activeProxied = Math.max(0, stats.activeProxied - 1)
     }
 
     const connectOpts = up.scheme === 'https'
@@ -301,6 +320,7 @@ export async function startUrnetworkBridge({
 
     const remote = track(
       up.scheme === 'https' ? tls.connect(connectOpts) : net.connect(connectOpts),
+      proxiedSockets,
     )
 
     clientSocket.once('close', decActive)
@@ -405,6 +425,17 @@ export async function startUrnetworkBridge({
           const nextHost = upstream?.host || ''
           const prevEnabled = state.enabled
           state = { enabled, upstream }
+
+          // Cut stale tunnels immediately so Turn Off stops quota usage,
+          // country/IP switches take effect on keep-alive clients, and
+          // Turn On moves existing external connections into URnetwork.
+          if (!enabled || (prevEnabled && prevHost !== nextHost)) {
+            destroyBucket(proxiedSockets)
+          }
+          if (enabled && !prevEnabled) {
+            destroyBucket(directExternalSockets)
+          }
+
           if (!enabled || !upstream) {
             stats.connectedSince = null
           } else if (!prevEnabled || prevHost !== nextHost) {

@@ -178,7 +178,7 @@ function seedWebAuthUser() {
 
 function seedUrnetworkAuth() {
   loadSecretFile('DSH_URNETWORK_API_KEY', 'DSH_URNETWORK_API_KEY_FILE')
-  const token = (process.env.DSH_URNETWORK_API_KEY || '').trim()
+  const token = (process.env.DSH_URNETWORK_API_KEY || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim()
   delete process.env.DSH_URNETWORK_API_KEY
   delete process.env.DSH_URNETWORK_API_KEY_FILE
   if (!token) return
