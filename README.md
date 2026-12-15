@@ -23,7 +23,7 @@ Bu depo ekosistemin ana merkezidir. Tüm eklentiler `github:erkanguven/<repo>#<c
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.35.1` + dosya/klasör boyutu sütunu, indir/ZIP/kopyala aksiyonları (`prebuilt` dalı). |
 | [`erkanguven/dsh-magpie`](https://github.com/erkanguven/dsh-magpie) | **Yamalı Fork** | [`MuChen969/dsh-magpie`](https://github.com/MuChen969/dsh-magpie) | Linux/Docker headless motor, reverse-proxy 403, `fs.watch` model senkronu ve proxy pass-through yamaları. |
 | [`erkanguven/dsh-web-password-auth`](https://github.com/erkanguven/dsh-web-password-auth) | **Upstream Fork** | [`Lstions/dsh-web-password-auth`](https://github.com/Lstions/dsh-web-password-auth) | Web UI şifreli giriş, kalıcı oturum ve isteğe bağlı TOTP (`0.9.0`, DSH 0.3 uyumlu). |
-| [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent tarayıcı eklentisi (`0.17.2`, headless Chromium + `residentExecutor: true` varsayılanı). |
+| [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent tarayıcı eklentisi (`0.17.3`, headless Chromium + `residentExecutor: true` varsayılanı). |
 
 ## İmaj
 
