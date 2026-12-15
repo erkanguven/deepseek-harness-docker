@@ -83,7 +83,7 @@ RUN apt-get update \
 COPY --from=uv /uv /uvx /usr/local/bin/
 
 RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
-    && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"\n' \
+    && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"\n' \
        > /usr/local/bin/chromium-nosandbox \
     && chmod +x /usr/local/bin/chromium-nosandbox \
     && uv pip install --system --break-system-packages --no-cache --only-binary=:all: pillow pillow-heif openpyxl python-docx python-pptx pypdf pyyaml requests
