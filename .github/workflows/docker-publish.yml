@@ -98,7 +98,6 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=sha,prefix=sha-
           labels: |
             org.opencontainers.image.title=DeepSeek Harness
             org.opencontainers.image.description=Unofficial container image for DeepSeek Harness
@@ -404,5 +403,22 @@ jobs:
             BUILD_DATE=${{ fromJSON(steps.metadata.outputs.json).labels['org.opencontainers.image.created'] }}
           cache-from: type=gha,scope=deepseek-harness
           cache-to: type=gha,mode=max,scope=deepseek-harness
-          provenance: mode=max
-          sbom: true
+          provenance: false
+          sbom: false
+
+      - name: Prune old GHCR package versions
+        if: steps.publish.outputs.enabled == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          ids=$(gh api --paginate "/users/${OWNER}/packages/container/deepseek-harness/versions?per_page=100" \
+            --jq '.[] | select(((.metadata.container.tags // []) | any(. == "master" or . == "latest")) | not) | .id')
+          deleted=0
+          for id in $ids; do
+            gh api --method DELETE "/users/${OWNER}/packages/container/deepseek-harness/versions/${id}" >/dev/null
+            deleted=$((deleted + 1))
+          done
+          echo "Pruned ${deleted} old GHCR package version(s)."
