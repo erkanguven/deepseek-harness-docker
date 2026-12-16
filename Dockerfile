@@ -138,13 +138,15 @@ ARG DSH_WEB_PASSWORD_AUTH_REF=3392b4c40e1d1fab1806cdcb03bed362d0c19f97
 ARG DSH_EGO_BROWSER_REF=bf9bcc4fe218715312439f3741bd758a05e152f6
 ARG DSH_BETTER_SIDEBAR_REF=b79b70ba1a5d098d8e3eaa98d0b98b8bbd4b8b72
 ARG DSH_SESSION_WIPE_REF=f2fabcbbc13c75573619e8d2ceab18969489b3d5
-ARG DSH_MAGPIE_REF=15eb7b04cd41f0d46954e9f2e69a5a57a846ae2f
+ARG DSH_MAGPIE_REF=ef390addcb54c4f335934a4a9c74be9a7d1eb4fb
+ARG DSH_WEB_SEARCH_MAGPIE_REF=e8c14db4e5e240713e51cb46519e53de56db2b93
 ARG DSH_URNETWORK_PROXY_REF=46679f794853db189c6dc3eea09c66920c1d75fc
 RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-ego-browser#${DSH_EGO_BROWSER_REF}" \
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-session-wipe#${DSH_SESSION_WIPE_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-magpie#${DSH_MAGPIE_REF}" \
+    && dsh plugin --profile web add "github:erkanguven/dsh-web-search-magpie#${DSH_WEB_SEARCH_MAGPIE_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-urnetwork-proxy#${DSH_URNETWORK_PROXY_REF}" \
     && rm -rf /tmp/.cache
 

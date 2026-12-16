@@ -196,6 +196,7 @@ jobs:
             dsh plugin --profile web list | grep -q "dsh-better-sidebar"
             dsh plugin --profile web list | grep -q "dsh-session-wipe"
             dsh plugin --profile web list | grep -q "dsh-magpie"
+            dsh plugin --profile web list | grep -q "dsh-web-search-magpie"
             dsh plugin --profile web list | grep -q "dsh-urnetwork-proxy"
           '
 
