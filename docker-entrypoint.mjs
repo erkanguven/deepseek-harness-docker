@@ -131,10 +131,38 @@ function syncWebPluginDefaults() {
       changed = true
     }
 
+    if (installed.has('dsh-web-search-magpie') && magpieHasSearchSources(process.env.DSH_HOME || '/home/node/.dsh')) {
+      let webEntry = entries.find((e) => e && typeof e === 'object' && e.id === 'web')
+      if (!webEntry) {
+        webEntry = { id: 'web', name: '@deepseek-ai/dsh-web', config: {} }
+        entries.push(webEntry)
+        changed = true
+      }
+      webEntry.config ??= {}
+      if (webEntry.config.fetchProvider === undefined) {
+        webEntry.config.fetchProvider = 'http'
+        changed = true
+      }
+      if (webEntry.config.searchProvider === undefined) {
+        webEntry.config.searchProvider = 'magpie-websearch'
+        changed = true
+      }
+    }
+
     if (changed) writeFileSync(patchFile, yaml.dump(entries, { lineWidth: -1 }), 'utf8')
   } catch (error) {
     if (error && (error.code === 'ENOENT' || error.code === 'EACCES' || error.code === 'EROFS')) return
     console.error(`docker-entrypoint: failed to sync web plugin defaults: ${error?.message || error}`)
+  }
+}
+
+function magpieHasSearchSources(dshHome) {
+  try {
+    const file = join(dshHome, 'dsh-magpie-engine', 'magpie', 'config', 'magpie', 'providers.json')
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    return Array.isArray(parsed?.searches) && parsed.searches.length > 0
+  } catch {
+    return false
   }
 }
 
@@ -335,12 +363,14 @@ async function runWeb(webArgs) {
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
   // this required runtime flag, so launch the CLI with Node explicitly.
+  const openArgs = webArgs.some((arg) => arg === '--open' || arg === '--no-open') ? [] : ['--no-open']
   const child = spawn(process.execPath, [
     '--expose-internals',
     DSH_CLI,
     'web',
     '--port',
     String(internalPort),
+    ...openArgs,
     ...webArgs,
     ...trustedArgs,
   ], {

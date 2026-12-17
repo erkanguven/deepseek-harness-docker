@@ -21,6 +21,7 @@ services:
       TZ: ${TZ:-Europe/Istanbul}
     volumes:
       - dsh-home:/home/node/.dsh
+      - dsh-magpie:/home/node/.dsh/dsh-magpie-engine
       - type: bind
         source: ${DSH_WORKSPACE:-.}
         target: /workspace
@@ -33,3 +34,4 @@ services:
 
 volumes:
   dsh-home:
+  dsh-magpie:

@@ -21,14 +21,14 @@ RUN apt-get update \
 
 COPY package.json package-lock.json ./
 
-ARG DSH_VERSION=0.3.0-rc.3
+ARG DSH_VERSION=0.3.0-rc.4
 RUN test "$(node --print "require('./package.json').dependencies['@deepseek-ai/dsh']")" = "${DSH_VERSION}" \
     && npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 FROM ${NODE_IMAGE} AS runtime
 
-ARG DSH_VERSION=0.3.0-rc.3
+ARG DSH_VERSION=0.3.0-rc.4
 ARG VCS_REF=""
 ARG BUILD_DATE=""
 
@@ -126,7 +126,7 @@ WORKDIR /workspace
 COPY --from=dependencies --chown=node:node /opt/deepseek-harness /opt/deepseek-harness
 COPY --chown=node:node docker-entrypoint.mjs urnetwork-bridge.mjs /usr/local/bin/
 
-RUN mkdir -p /home/node/.dsh/.ssh /workspace \
+RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /workspace \
     && chmod 700 /home/node/.dsh/.ssh \
     && ln -sfn /home/node/.dsh/.ssh /home/node/.ssh \
     && chown -R node:node /home/node/.dsh /workspace \
