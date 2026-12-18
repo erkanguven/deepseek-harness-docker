@@ -22,6 +22,8 @@ services:
     volumes:
       - dsh-home:/home/node/.dsh
       - dsh-magpie:/home/node/.dsh/dsh-magpie-engine
+      - dsh-sessions:/home/node/.dsh/sessions
+      - dsh-attachments:/home/node/.dsh/attachments
       - type: bind
         source: ${DSH_WORKSPACE:-.}
         target: /workspace
@@ -35,3 +37,5 @@ services:
 volumes:
   dsh-home:
   dsh-magpie:
+  dsh-sessions:
+  dsh-attachments:

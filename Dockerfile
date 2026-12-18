@@ -126,7 +126,7 @@ WORKDIR /workspace
 COPY --from=dependencies --chown=node:node /opt/deepseek-harness /opt/deepseek-harness
 COPY --chown=node:node docker-entrypoint.mjs urnetwork-bridge.mjs /usr/local/bin/
 
-RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /workspace \
+RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /home/node/.dsh/sessions /home/node/.dsh/attachments /workspace \
     && chmod 700 /home/node/.dsh/.ssh \
     && ln -sfn /home/node/.dsh/.ssh /home/node/.ssh \
     && chown -R node:node /home/node/.dsh /workspace \

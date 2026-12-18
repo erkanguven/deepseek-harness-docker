@@ -10,7 +10,7 @@
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
 - **Tek Kaynaklı Eklenti Ekosistemi:** Tüm ön-kurulu eklentiler `erkanguven/*` GitHub depolarından tam commit SHA ile sabitlenerek `web` profiline kurulur (aşağıdaki tabloya bakın).
 - **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ve `--no-sandbox` için `chromium-nosandbox` wrapper'ı ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `fonts-wqy-microhei`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`, `openpyxl`, `python-docx`, `python-pptx`, `pypdf`, `pyyaml`, `requests`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tesseract-ocr`, `tesseract-ocr-tur`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH`, `PUPPETEER_EXECUTABLE_PATH`, `EGO_LINUX_CHROME` ve `EGO_LINUX_HEADLESS` hazır tanımlıdır.)
-- **Ayrık Kalıcılık (`dsh_home` + `dsh_magpie` + `dsh_workspace`):** DSH profili `dsh_home` altında, Magpie motoru + hesap/arama ayarları ayrı `dsh_magpie` volume'unda (`/home/node/.dsh/dsh-magpie-engine`) saklanır. Böylece yeni imaj sonrası `dsh_home` silinip temiz kurulsa bile Magpie hesapların ve `/workspace` dosyaların korunur. Paket yöneticisi/XDG önbellekleri `/tmp/.cache` altındadır; `dsh-ego-browser` (`ego-lite-linux`) state/data dizinleri Landlock uyumu için entrypoint tarafından `/workspace/.ego-real` altına otomatik symlink'lenir.
+- **Ayrık Kalıcılık (`dsh_home` + `dsh_magpie` + `dsh_sessions` + `dsh_attachments` + `dsh_workspace`):** DSH profili `dsh_home` altında; Magpie motoru + hesap/arama ayarları `dsh_magpie` (`/home/node/.dsh/dsh-magpie-engine`), sohbet geçmişi `dsh_sessions` (`/home/node/.dsh/sessions`) ve sohbet ekleri `dsh_attachments` (`/home/node/.dsh/attachments`) volume'larında saklanır. Böylece yeni imaj sonrası `dsh_home` silinip temiz kurulsa bile Magpie hesapların, sohbet geçmişin ve `/workspace` dosyaların korunur. Paket yöneticisi/XDG önbellekleri `/tmp/.cache` altındadır; `dsh-ego-browser` (`ego-lite-linux`) state/data dizinleri Landlock uyumu için entrypoint tarafından `/workspace/.ego-real` altına otomatik symlink'lenir.
 
 ## Ekosistem (Ön-Kurulu Eklentiler)
 
@@ -21,7 +21,7 @@ Bu depo ekosistemin ana merkezidir. Tüm eklentiler `github:erkanguven/<repo>#<c
 | [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | URnetwork proxy kontrol paneli, canlı ülke değişimi, Rotate IP ve yerleşik fail-closed yerel köprü (`127.0.0.1:3089`). |
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Özgün** | — | Gömülü Magpie arama API'lerini DSH'nin yerleşik `web_search` aracına bağlayan sağlayıcı. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Özgün** | — | Önizlemeli, karantina tabanlı güvenli oturum kalıcı silme. |
-| [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.35.1` + dosya/klasör boyutu sütunu, indir/ZIP/kopyala aksiyonları (`prebuilt` dalı). |
+| [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.35.1` + dosya/klasör boyutu sütunu, indir/ZIP/kopyala aksiyonları ve mobil terminal yapıştır butonu (`prebuilt` dalı). |
 | [`erkanguven/dsh-magpie`](https://github.com/erkanguven/dsh-magpie) | **Yamalı Fork** | [`MuChen969/dsh-magpie`](https://github.com/MuChen969/dsh-magpie) | Linux/Docker headless motor, reverse-proxy 403, `fs.watch` model senkronu ve proxy pass-through yamaları. |
 | [`erkanguven/dsh-web-password-auth`](https://github.com/erkanguven/dsh-web-password-auth) | **Upstream Fork** | [`Lstions/dsh-web-password-auth`](https://github.com/Lstions/dsh-web-password-auth) | Web UI şifreli giriş, kalıcı oturum ve isteğe bağlı TOTP (`0.9.0`, DSH 0.3 uyumlu). |
 | [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent tarayıcı eklentisi (`0.17.3`, headless Chromium + `residentExecutor: true` varsayılanı). |
@@ -53,11 +53,15 @@ services:
     volumes:
       - dsh_home:/home/node/.dsh
       - dsh_magpie:/home/node/.dsh/dsh-magpie-engine
+      - dsh_sessions:/home/node/.dsh/sessions
+      - dsh_attachments:/home/node/.dsh/attachments
       - dsh_workspace:/workspace
 
 volumes:
   dsh_home:
   dsh_magpie:
+  dsh_sessions:
+  dsh_attachments:
   dsh_workspace:
 ```
 
