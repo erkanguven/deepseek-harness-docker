@@ -302,6 +302,8 @@ jobs:
             const entries = yaml.load(fs.readFileSync("/home/node/.dsh/profiles/web/cordis.patch.yml", "utf8"));
             const ego = entries.find((e) => e && e.id === "ego-browser");
             if (!ego || ego.config?.residentExecutor !== true) process.exit(1);
+            const sb = entries.find((e) => e && e.id === "better-sidebar");
+            if (!sb || sb.config?.explorerFileSize !== true) process.exit(1);
             const gen = entries.find((e) => e && e.id === "ui-settings-general");
             if (!gen || gen.config?.welcomeNoticeVersion !== "2026-09-28.1") process.exit(1);
             const models = entries.find((e) => e && e.id === "ui-settings-models");

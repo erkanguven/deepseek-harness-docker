@@ -107,6 +107,20 @@ function syncWebPluginDefaults() {
       }
     }
 
+    let sidebar = entries.find((e) => e && typeof e === 'object' && (e.id === 'better-sidebar' || e.name === 'dsh-better-sidebar'))
+    if (!sidebar && installed.has('dsh-better-sidebar')) {
+      sidebar = { id: 'better-sidebar', name: 'dsh-better-sidebar', config: {} }
+      entries.push(sidebar)
+      changed = true
+    }
+    if (sidebar) {
+      sidebar.config ??= {}
+      if (sidebar.config.explorerFileSize === undefined) {
+        sidebar.config.explorerFileSize = true
+        changed = true
+      }
+    }
+
     let settingsGeneral = entries.find((e) => e && typeof e === 'object' && e.id === 'ui-settings-general')
     if (!settingsGeneral) {
       settingsGeneral = { id: 'ui-settings-general', config: {} }
