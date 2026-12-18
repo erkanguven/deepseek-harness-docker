@@ -363,14 +363,12 @@ async function runWeb(webArgs) {
   // The HMR service used by `dsh web` accesses Node internals. Invoking the
   // package's shebang through `dsh` would start a fresh Node process without
   // this required runtime flag, so launch the CLI with Node explicitly.
-  const openArgs = webArgs.some((arg) => arg === '--open' || arg === '--no-open') ? [] : ['--no-open']
   const child = spawn(process.execPath, [
     '--expose-internals',
     DSH_CLI,
     'web',
     '--port',
     String(internalPort),
-    ...openArgs,
     ...webArgs,
     ...trustedArgs,
   ], {
