@@ -201,7 +201,7 @@ function seedDefaultWorkspace() {
     const doc = {
       unit: { name: 'workspace', version: 2 },
       global: {
-        initialized: true,
+        initialized: false,
         defaultWorkspaceId: id,
         workspaceIds: [id],
         archivedSessionIds: [],
