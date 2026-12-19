@@ -181,8 +181,16 @@ function magpieHasSearchSources(dshHome) {
 }
 
 function hasStoredSessions(dshHome) {
+  const root = join(dshHome, 'sessions')
   try {
-    return readdirSync(join(dshHome, 'sessions')).some((name) => name.startsWith('session-'))
+    for (const bucket of readdirSync(root, { withFileTypes: true })) {
+      if (bucket.name.startsWith('session-')) return true
+      if (!bucket.isDirectory()) continue
+      for (const entry of readdirSync(join(root, bucket.name), { withFileTypes: true })) {
+        if (entry.name.startsWith('session-')) return true
+      }
+    }
+    return false
   } catch {
     return false
   }
