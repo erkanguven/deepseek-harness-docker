@@ -180,6 +180,14 @@ function magpieHasSearchSources(dshHome) {
   }
 }
 
+function hasStoredSessions(dshHome) {
+  try {
+    return readdirSync(join(dshHome, 'sessions')).some((name) => name.startsWith('session-'))
+  } catch {
+    return false
+  }
+}
+
 function seedDefaultWorkspace() {
   const dshHome = process.env.DSH_HOME || '/home/node/.dsh'
   const storagesDir = join(dshHome, 'storages')
@@ -201,7 +209,7 @@ function seedDefaultWorkspace() {
     const doc = {
       unit: { name: 'workspace', version: 2 },
       global: {
-        initialized: false,
+        initialized: !hasStoredSessions(dshHome),
         defaultWorkspaceId: id,
         workspaceIds: [id],
         archivedSessionIds: [],
