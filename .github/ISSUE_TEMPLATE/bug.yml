@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a problem with the Docker image, entrypoint, or a preinstalled plugin
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Describe the issue and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Image tag/digest, DSH version, host OS/architecture, and relevant logs.
+    validations:
+      required: true
