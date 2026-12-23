@@ -140,7 +140,7 @@ ARG DSH_BETTER_SIDEBAR_REF=8ec064ac4a8ae466d48b857f49886395ca6d96ca
 ARG DSH_SESSION_WIPE_REF=d2ab0deb22bf922bf4a9bcc612c0fa964592abdd
 ARG DSH_MAGPIE_REF=b33920a16074b50b1c07d774aa433d8203ca0023
 ARG DSH_WEB_SEARCH_MAGPIE_REF=e8c14db4e5e240713e51cb46519e53de56db2b93
-ARG DSH_URNETWORK_PROXY_REF=5330baec3fbef7d8051df48b1e608fecf4efe308
+ARG DSH_URNETWORK_PROXY_REF=3cf5a861b201a80e93cdc118c57d077148b50fe5
 RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-ego-browser#${DSH_EGO_BROWSER_REF}" \
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
