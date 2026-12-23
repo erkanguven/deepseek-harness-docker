@@ -20,7 +20,7 @@ This repository is the central distribution hub. Every plugin is installed via `
 
 | Plugin | Type | Upstream | Summary |
 |---|---|---|---|
-| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Original** | — | URnetwork proxy control panel, live country switching, Rotate IP, and built-in fail-closed local bridge (`127.0.0.1:3089`). |
+| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Original** | — | URnetwork proxy control panel, live country switching, Rotate IP, IPPure residential `Clean IP` screening, two-strike `Auto-Heal`, and built-in fail-closed local bridge (`127.0.0.1:3089`). |
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Original** | — | Search provider wiring embedded Magpie search APIs into DSH's native `web_search` tool. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Original** | — | Mobile-first `Daily` sessions tab (pins, tags/notes, zstd full-text search, Markdown `.md` export), mobile session timestamps, and quarantine-based permanent single/batch session deletion. |
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Patched Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.36.0` + file/folder size column, download/ZIP/copy actions, and mobile terminal paste button (`prebuilt` branch). |

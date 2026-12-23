@@ -20,7 +20,7 @@ Bu depo ekosistemin ana merkezidir. Tüm eklentiler `github:erkanguven/<repo>#<c
 
 | Eklenti | Tür | Upstream | Özet |
 |---|---|---|---|
-| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | URnetwork proxy kontrol paneli, canlı ülke değişimi, Rotate IP ve yerleşik fail-closed yerel köprü (`127.0.0.1:3089`). |
+| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | URnetwork proxy kontrol paneli, canlı ülke değişimi, Rotate IP, IPPure ev IP'si `Clean IP` taraması, 2-strike `Auto-Heal` ve yerleşik fail-closed yerel köprü (`127.0.0.1:3089`). |
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Özgün** | — | Gömülü Magpie arama API'lerini DSH'nin yerleşik `web_search` aracına bağlayan sağlayıcı. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Özgün** | — | Mobil-öncelikli `Günlük` oturumlar sekmesi (sabitleme, etiket/not, `.jsonl.zstd` sohbet içi arama, `.md` dışa aktarma), mobil oturum tarihi ve karantina tabanlı tekil/toplu kalıcı silme. |
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.36.0` + dosya/klasör boyutu sütunu, indir/ZIP/kopyala aksiyonları ve mobil terminal yapıştır ikonu (`prebuilt` dalı). |
