@@ -21,14 +21,14 @@ RUN apt-get update \
 
 COPY package.json package-lock.json ./
 
-ARG DSH_VERSION=0.3.0-rc.4
+ARG DSH_VERSION=0.3.0-rc.5
 RUN test "$(node --print "require('./package.json').dependencies['@deepseek-ai/dsh']")" = "${DSH_VERSION}" \
     && npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 FROM ${NODE_IMAGE} AS runtime
 
-ARG DSH_VERSION=0.3.0-rc.4
+ARG DSH_VERSION=0.3.0-rc.5
 ARG VCS_REF=""
 ARG BUILD_DATE=""
 
@@ -134,11 +134,11 @@ RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /home/node/.
 
 USER node
 
-ARG DSH_WEB_PASSWORD_AUTH_REF=3392b4c40e1d1fab1806cdcb03bed362d0c19f97
-ARG DSH_EGO_BROWSER_REF=bf9bcc4fe218715312439f3741bd758a05e152f6
+ARG DSH_WEB_PASSWORD_AUTH_REF=7095b243a6cc67057cdc21d8b03901550cb17a19
+ARG DSH_EGO_BROWSER_REF=c6b72aad1409a2b8b0912fc7f7f1b69b0697f212
 ARG DSH_BETTER_SIDEBAR_REF=8ec064ac4a8ae466d48b857f49886395ca6d96ca
 ARG DSH_SESSION_WIPE_REF=40478a904cb35eb6abc5bd2117fef8d361d7186a
-ARG DSH_MAGPIE_REF=b33920a16074b50b1c07d774aa433d8203ca0023
+ARG DSH_MAGPIE_REF=ac0158154b553d91959d3112f6b655b134b4297f
 ARG DSH_WEB_SEARCH_MAGPIE_REF=e8c14db4e5e240713e51cb46519e53de56db2b93
 ARG DSH_URNETWORK_PROXY_REF=d622c38de6e11ed81d0f2fbb0e241d3bbc20144a
 RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \

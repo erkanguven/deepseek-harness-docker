@@ -8,7 +8,7 @@ A lean, persistent, `linux/arm64`-focused Docker wrapper for [DeepSeek Harness](
 
 ## Features
 
-- **Base & Core:** `node:24-bookworm-slim` (digest-pinned), `@deepseek-ai/dsh@0.3.0-rc.4` (`ARG DSH_VERSION`), `tini`, and non-root `node` (UID 1000).
+- **Base & Core:** `node:24-bookworm-slim` (digest-pinned), `@deepseek-ai/dsh@0.3.0-rc.5` (`ARG DSH_VERSION`), `tini`, and non-root `node` (UID 1000).
 - **Unpatched Full Remote Access:** Full Web UI and RPC/WebSocket behind an authenticated HTTPS reverse proxy or Cloudflare Tunnel via `DSH_TRUSTED_HOSTS`.
 - **Single-Source Plugin Ecosystem:** All 7 preinstalled plugins are pinned by full commit SHA from `erkanguven/*` repositories into the `web` profile (see table below).
 - **Tooling:** `bash`, `ca-certificates`, `chromium-headless-shell` (with `chromium` symlink and `chromium-nosandbox` wrapper), `curl`, `dnsutils`, `file`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`, `openpyxl`, `python-docx`, `python-pptx`, `pypdf`, `pyyaml`, `requests`), `ripgrep`, `sqlite3`, `tesseract-ocr`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx` (excludes `sudo` and `build-essential`).
@@ -24,9 +24,9 @@ This repository is the central distribution hub. Every plugin is installed via `
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Original** | — | Search provider wiring embedded Magpie search APIs into DSH's native `web_search` tool. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Original** | — | Mobile-first `Daily` sessions tab (pins, tags/notes, zstd full-text search, Markdown `.md` export), mobile session timestamps, and quarantine-based permanent single/batch session deletion. |
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Patched Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.36.0` + file/folder size column, download/ZIP/copy actions, and mobile terminal paste button (`prebuilt` branch). |
-| [`erkanguven/dsh-magpie`](https://github.com/erkanguven/dsh-magpie) | **Patched Fork** | [`MuChen969/dsh-magpie-gui`](https://github.com/MuChen969/dsh-magpie-gui) | Linux/Docker headless engine, reverse-proxy 403 fix, `fs.watch` model sync, and proxy pass-through patches. |
+| [`erkanguven/dsh-magpie`](https://github.com/erkanguven/dsh-magpie) | **Patched Fork** | [`MuChen969/dsh-magpie-gui`](https://github.com/MuChen969/dsh-magpie-gui) | `v1.0.3` base + Linux/Docker headless engine, reverse-proxy 403 fix, `fs.watch` model sync, and proxy pass-through patches. |
 | [`erkanguven/dsh-web-password-auth`](https://github.com/erkanguven/dsh-web-password-auth) | **Upstream Fork** | [`Lstions/dsh-web-password-auth`](https://github.com/Lstions/dsh-web-password-auth) | Web UI password login, persistent session, and optional TOTP (`0.9.0`, DSH 0.3 compatible). |
-| [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent browser plugin (`0.17.3`, headless Chromium with `residentExecutor: true` default). |
+| [`erkanguven/dsh-ego-browser`](https://github.com/erkanguven/dsh-ego-browser) | **Upstream Fork** | [`omdsh-dev/dsh-ego-browser`](https://github.com/omdsh-dev/dsh-ego-browser) | Agent browser plugin (`0.18.0`, headless Chromium with `residentExecutor: true` default). |
 
 ## Image
 
