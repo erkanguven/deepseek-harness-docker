@@ -2,7 +2,7 @@
 
 # Pin the multi-platform image index for reproducible builds.
 ARG NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.14.0
 
 FROM ${UV_IMAGE} AS uv
 
@@ -21,14 +21,14 @@ RUN apt-get update \
 
 COPY package.json package-lock.json ./
 
-ARG DSH_VERSION=0.3.0-rc.5
+ARG DSH_VERSION=0.4.0-rc.1
 RUN test "$(node --print "require('./package.json').dependencies['@deepseek-ai/dsh']")" = "${DSH_VERSION}" \
     && npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 FROM ${NODE_IMAGE} AS runtime
 
-ARG DSH_VERSION=0.3.0-rc.5
+ARG DSH_VERSION=0.4.0-rc.1
 ARG VCS_REF=""
 ARG BUILD_DATE=""
 
@@ -91,6 +91,7 @@ RUN ln -sfn /usr/bin/chromium-headless-shell /usr/local/bin/chromium \
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     DSH_HOME=/home/node/.dsh \
+    DSH_AGENTS_HOME=/home/node/.dsh/.agents \
     DSH_PORT=3080 \
     DSH_INTERNAL_PORT=3081 \
     DSH_TELEMETRY_DISABLED=1 \
@@ -126,7 +127,7 @@ WORKDIR /workspace
 COPY --from=dependencies --chown=node:node /opt/deepseek-harness /opt/deepseek-harness
 COPY --chown=node:node docker-entrypoint.mjs urnetwork-bridge.mjs /usr/local/bin/
 
-RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /home/node/.dsh/sessions /home/node/.dsh/attachments /workspace \
+RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/.agents /home/node/.dsh/dsh-magpie-engine /home/node/.dsh/sessions /home/node/.dsh/attachments /workspace \
     && chmod 700 /home/node/.dsh/.ssh \
     && ln -sfn /home/node/.dsh/.ssh /home/node/.ssh \
     && chown -R node:node /home/node/.dsh /workspace \
@@ -134,13 +135,13 @@ RUN mkdir -p /home/node/.dsh/.ssh /home/node/.dsh/dsh-magpie-engine /home/node/.
 
 USER node
 
-ARG DSH_WEB_PASSWORD_AUTH_REF=7095b243a6cc67057cdc21d8b03901550cb17a19
+ARG DSH_WEB_PASSWORD_AUTH_REF=db91f977cc2d40850a2f0cd171a69cfa83267dab
 ARG DSH_EGO_BROWSER_REF=c6b72aad1409a2b8b0912fc7f7f1b69b0697f212
-ARG DSH_BETTER_SIDEBAR_REF=3fb36a7b0b5ebc0b4b32e4e15373de4cbc4014aa
-ARG DSH_SESSION_WIPE_REF=d3bf1186bd001960363d030f4a87217a4132898a
-ARG DSH_MAGPIE_REF=8946c1c89a39d025eddc22650db0f2579c92efd5
-ARG DSH_WEB_SEARCH_MAGPIE_REF=e8c14db4e5e240713e51cb46519e53de56db2b93
-ARG DSH_URNETWORK_PROXY_REF=d622c38de6e11ed81d0f2fbb0e241d3bbc20144a
+ARG DSH_BETTER_SIDEBAR_REF=ee01dc8416ae92c87cc8c7eabfcfcd3513e9e8d0
+ARG DSH_SESSION_WIPE_REF=e427b1817de4976387f7bb7cc4a4062e05146ade
+ARG DSH_MAGPIE_REF=4381049c224efffa03c6aed84faf274860677b90
+ARG DSH_WEB_SEARCH_MAGPIE_REF=1a00e346cefd0b3084ce300e3b8a6d256465e277
+ARG DSH_URNETWORK_PROXY_REF=393e153a0eccbfb7d99cd243ce9262ff3368d556
 RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_WEB_PASSWORD_AUTH_REF}" \
     && dsh plugin --profile web add "github:erkanguven/dsh-ego-browser#${DSH_EGO_BROWSER_REF}" \
     && dsh plugin --profile web add "github:erkanguven/DSH-better-sidebar#${DSH_BETTER_SIDEBAR_REF}" \
@@ -152,11 +153,11 @@ RUN dsh plugin --profile web add "github:erkanguven/dsh-web-password-auth#${DSH_
 
 EXPOSE 3080
 
-# The web server requires browser authentication since upstream 0.2.0: an
-# unauthenticated GET / answers 401 once the full stack is serving, so any
-# HTTP response means healthy and only a connection failure means unhealthy.
+# The web server requires browser authentication: an unauthenticated GET /
+# answers 200 (password login page) or 401 (native launch-token auth) once
+# ready. Reject 5xx responses and connection failures as unhealthy.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
-  CMD ["node", "-e", "const p=process.env.DSH_PORT||'3080';fetch('http://127.0.0.1:'+p+'/').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
+  CMD ["node", "-e", "const p=process.env.DSH_PORT||'3080';fetch('http://127.0.0.1:'+p+'/').then((r)=>process.exit(r.status===200||r.status===401?0:1)).catch(()=>process.exit(1))"]
 
 ENTRYPOINT ["tini", "--", "node", "/usr/local/bin/docker-entrypoint.mjs"]
 CMD ["web"]

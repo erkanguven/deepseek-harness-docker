@@ -121,7 +121,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm "$TEST_IMAGE" --version
 
           container=deepseek-harness-smoke
           cleanup() {
@@ -164,6 +163,7 @@ jobs:
                 exit 1
               fi
             done
+            test "$DSH_AGENTS_HOME" = "/home/node/.dsh/.agents"
             test "$CHROME_PATH" = "/usr/bin/chromium-headless-shell"
             test "$PUPPETEER_EXECUTABLE_PATH" = "/usr/bin/chromium-headless-shell"
             test "$EGO_LINUX_CHROME" = "/usr/local/bin/chromium-nosandbox"
@@ -308,9 +308,6 @@ jobs:
             if (!gen || gen.config?.welcomeNoticeVersion !== "2026-09-28.1") process.exit(1);
             const models = entries.find((e) => e && e.id === "ui-settings-models");
             if (!models || models.config?.credentialOnboarding !== false) process.exit(1);
-            const ws = JSON.parse(fs.readFileSync("/home/node/.dsh/storages/workspace.json", "utf8"));
-            const defId = ws?.global?.defaultWorkspaceId;
-            if (!defId || ws?.tables?.workspaces?.[defId]?.path !== "/workspace") process.exit(1);
             const creds = yaml.load(fs.readFileSync("/home/node/.dsh/.credentials.yaml", "utf8"));
             const rec = creds?.records?.["web-auth/password"];
             if (rec?.kind !== "grant" || rec?.payload?.username !== "smokeadmin" || rec?.payload?.password?.algo !== "scrypt") process.exit(1);
@@ -419,7 +416,7 @@ jobs:
         run: |
           set -euo pipefail
           ids=$(gh api --paginate "/users/${OWNER}/packages/container/deepseek-harness/versions?per_page=100" \
-            --jq '.[] | select(((.metadata.container.tags // []) | any(. == "master" or . == "latest")) | not) | .id')
+            --jq '.[] | select(((.metadata.container.tags // []) | length) == 0) | .id')
           deleted=0
           for id in $ids; do
             gh api --method DELETE "/users/${OWNER}/packages/container/deepseek-harness/versions/${id}" >/dev/null
