@@ -23,7 +23,7 @@ Bu depo ekosistemin ana merkezidir. Tüm eklentiler `github:erkanguven/<repo>#<c
 
 | Eklenti | Tür | Upstream | Özet |
 |---|---|---|---|
-| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | `v0.2.0` — URnetwork proxy paneli, canlı ülke değişimi, Rotate IP, IPPure `Clean IP`, sertleştirilmiş 2-strike `Auto-Heal`, kurulum bazlı istemci izolasyonu ve fail-closed köprü (`127.0.0.1:3089`). |
+| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Özgün** | — | `v0.3.0` — URnetwork proxy paneli, canlı ülke değişimi, Rotate IP, bağlantı bazlı IPPure `Clean IP` ve ülke doğrulaması, sertleştirilmiş 2-strike `Auto-Heal`, kurulum bazlı istemci izolasyonu ve fail-closed köprü (`127.0.0.1:3089`). |
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Özgün** | — | `v0.1.1` — Gömülü Magpie arama API'lerini duplicate araç oluşturmadan DSH'nin yerleşik `web_search` aracına bağlar. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Özgün** | — | `v2.0.0` — Mobil-öncelikli `Günlük` oturumlar sekmesi (sabitleme, etiket/not, native DSH `0.4` tam metin arama, iOS PWA paylaşım destekli native `.md` export) ve native `deleteSession()` ile tekil/toplu kalıcı silme. |
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Yamalı Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.37.0` (DSH `0.4` + iOS PWA paylaşım indirme) + dosya/klasör boyutu, editör kopyala/indir, dokunmatik terminal yapıştır butonu ve mobil safe-area düzeltmeleri (`prebuilt` dalı). |

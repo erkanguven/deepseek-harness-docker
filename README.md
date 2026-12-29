@@ -23,7 +23,7 @@ This repository is the central distribution hub. Every plugin is installed via `
 
 | Plugin | Type | Upstream | Summary |
 |---|---|---|---|
-| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Original** | — | `v0.2.0` — URnetwork proxy panel, live country switching, Rotate IP, IPPure residential `Clean IP`, hardened two-strike `Auto-Heal`, per-instance client isolation, and fail-closed bridge (`127.0.0.1:3089`). |
+| [`erkanguven/dsh-urnetwork-proxy`](https://github.com/erkanguven/dsh-urnetwork-proxy) | **Original** | — | `v0.3.0` — URnetwork proxy panel, live country switching, Rotate IP, connection-scoped IPPure residential `Clean IP` & country verification, hardened two-strike `Auto-Heal`, per-instance client isolation, and fail-closed bridge (`127.0.0.1:3089`). |
 | [`erkanguven/dsh-web-search-magpie`](https://github.com/erkanguven/dsh-web-search-magpie) | **Original** | — | `v0.1.1` — Search provider wiring embedded Magpie search APIs into DSH's native `web_search` tool without duplicate tools. |
 | [`erkanguven/dsh-session-wipe`](https://github.com/erkanguven/dsh-session-wipe) | **Original** | — | `v2.0.0` — Mobile-first `Daily` sessions tab (pins, tags/notes, native DSH `0.4` full-text search, native Markdown `.md` export with iOS PWA share sheet) and native `deleteSession()` single/batch permanent deletion. |
 | [`erkanguven/DSH-better-sidebar`](https://github.com/erkanguven/DSH-better-sidebar) | **Patched Fork** | [`omdsh-dev/DSH-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | `v0.37.0` (DSH `0.4` + iOS PWA share download) + file/folder sizes, editor copy/download, touch terminal paste button, and mobile safe-area fixes (`prebuilt` branch). |
