@@ -8,7 +8,7 @@
 
 ## Özellikler
 
-- **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli, Node `24.24.0`), `@deepseek-ai/dsh@0.4.0-rc.1` (`ARG DSH_VERSION`), `pnpm`, `uv:0.14.0`, `tini` ve non-root `node` (UID 1000).
+- **Taban ve Çekirdek:** `node:24-bookworm-slim` (digest sabitli, Node `24.24.0`), `@deepseek-ai/dsh@0.4.0-rc.2` (`ARG DSH_VERSION`), `pnpm`, `uv:0.14.0`, `tini` ve non-root `node` (UID 1000).
 - **Yamasız Tam Uzak Erişim:** Upstream `dsh web` davranışını kısıtlayan ek yamalar kaldırılmıştır. `DSH_TRUSTED_HOSTS` ile birlikte kimlik doğrulamalı bir HTTPS reverse proxy / Cloudflare Tunnel arkasında tam Web UI ve RPC/WebSocket erişimi sunar.
 - **Tek Kaynaklı Eklenti Ekosistemi:** Tüm ön-kurulu 7 eklenti `erkanguven/*` GitHub depolarından tam commit SHA ile sabitlenerek `web` profiline kurulur (aşağıdaki tabloya bakın).
 - **Araç Seti:** `bash`, `ca-certificates`, `chromium-headless-shell` (`chromium` symlink'i ve `--no-sandbox` için `chromium-nosandbox` wrapper'ı ile), `curl`, `dnsutils`, `file`, `fonts-dejavu-core`, `fonts-liberation`, `fonts-noto-color-emoji`, `fonts-wqy-microhei`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`, `openpyxl`, `python-docx`, `python-pptx`, `pypdf`, `pyyaml`, `requests`), `python3-pip`, `python3-venv`, `ripgrep`, `sqlite3`, `tesseract-ocr`, `tesseract-ocr-tur`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx`. (`sudo` ve `build-essential` içermez; `CHROME_PATH`, `PUPPETEER_EXECUTABLE_PATH`, `EGO_LINUX_CHROME` ve `EGO_LINUX_HEADLESS` hazır tanımlıdır.)

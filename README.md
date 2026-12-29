@@ -8,7 +8,7 @@ A lean, persistent, `linux/arm64`-focused Docker wrapper for [DeepSeek Harness](
 
 ## Features
 
-- **Base & Core:** `node:24-bookworm-slim` (digest-pinned, Node `24.24.0`), `@deepseek-ai/dsh@0.4.0-rc.1` (`ARG DSH_VERSION`), `pnpm`, `uv:0.14.0`, `tini`, and non-root `node` (UID 1000).
+- **Base & Core:** `node:24-bookworm-slim` (digest-pinned, Node `24.24.0`), `@deepseek-ai/dsh@0.4.0-rc.2` (`ARG DSH_VERSION`), `pnpm`, `uv:0.14.0`, `tini`, and non-root `node` (UID 1000).
 - **Unpatched Full Remote Access:** Full Web UI and RPC/WebSocket behind an authenticated HTTPS reverse proxy or Cloudflare Tunnel via `DSH_TRUSTED_HOSTS`.
 - **Single-Source Plugin Ecosystem:** All 7 preinstalled plugins are pinned by full commit SHA from `erkanguven/*` repositories into the `web` profile (see table below).
 - **Tooling:** `bash`, `ca-certificates`, `chromium-headless-shell` (with `chromium` symlink and `chromium-nosandbox` wrapper), `curl`, `dnsutils`, `file`, `git`, `iproute2`, `jq`, `less`, `netcat-openbsd`, `openssh-client`, `poppler-utils`, `procps`, `python3` (`pillow`, `pillow-heif`, `openpyxl`, `python-docx`, `python-pptx`, `pypdf`, `pyyaml`, `requests`), `ripgrep`, `sqlite3`, `tesseract-ocr`, `tesseract-ocr-tur`, `tini`, `tzdata`, `unzip`, `vim-tiny`, `wget`, `zip`, `uv`, `uvx` (excludes `sudo` and `build-essential`).

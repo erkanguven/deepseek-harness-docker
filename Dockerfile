@@ -21,14 +21,14 @@ RUN apt-get update \
 
 COPY package.json package-lock.json ./
 
-ARG DSH_VERSION=0.4.0-rc.1
+ARG DSH_VERSION=0.4.0-rc.2
 RUN test "$(node --print "require('./package.json').dependencies['@deepseek-ai/dsh']")" = "${DSH_VERSION}" \
     && npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 FROM ${NODE_IMAGE} AS runtime
 
-ARG DSH_VERSION=0.4.0-rc.1
+ARG DSH_VERSION=0.4.0-rc.2
 ARG VCS_REF=""
 ARG BUILD_DATE=""
 
