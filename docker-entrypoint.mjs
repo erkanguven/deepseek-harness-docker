@@ -180,19 +180,43 @@ function magpieHasSearchSources(dshHome) {
   }
 }
 
-function hasStoredSessions(dshHome) {
+function storedSessionIds(dshHome) {
   const root = join(dshHome, 'sessions')
+  const ids = new Set()
   try {
     for (const bucket of readdirSync(root, { withFileTypes: true })) {
-      if (bucket.name.startsWith('session-')) return true
+      if (bucket.name.startsWith('session-')) {
+        ids.add(bucket.name)
+        continue
+      }
       if (!bucket.isDirectory()) continue
       for (const entry of readdirSync(join(root, bucket.name), { withFileTypes: true })) {
-        if (entry.name.startsWith('session-')) return true
+        if (entry.name.startsWith('session-')) ids.add(entry.name)
       }
     }
-    return false
   } catch {
-    return false
+    // Ignore missing or unreadable sessions root.
+  }
+  return ids
+}
+
+function readStoredPinnedSessionIds(dshHome, existingSessionIds) {
+  if (existingSessionIds.size === 0) return []
+  const metaFile = join(dshHome, 'sessions', '.dsh-session-meta.json')
+  try {
+    const parsed = JSON.parse(readFileSync(metaFile, 'utf8'))
+    const sessions = parsed?.sessions
+    if (!sessions || typeof sessions !== 'object' || Array.isArray(sessions)) return []
+    const pinned = []
+    for (const [id, entry] of Object.entries(sessions)) {
+      if (!existingSessionIds.has(id)) continue
+      if (entry && typeof entry === 'object' && entry.pinned === true) {
+        pinned.push(id)
+      }
+    }
+    return pinned
+  } catch {
+    return []
   }
 }
 
@@ -212,16 +236,18 @@ function seedDefaultWorkspace() {
 
   try {
     mkdirSync(storagesDir, { recursive: true, mode: 0o700 })
+    const existingSessions = storedSessionIds(dshHome)
+    const pinnedSessionIds = readStoredPinnedSessionIds(dshHome, existingSessions)
     const id = randomUUID()
     const now = new Date().toISOString()
     const doc = {
       unit: { name: 'workspace', version: 2 },
       global: {
-        initialized: !hasStoredSessions(dshHome),
+        initialized: existingSessions.size === 0,
         defaultWorkspaceId: id,
         workspaceIds: [id],
         archivedSessionIds: [],
-        pinnedSessionIds: [],
+        pinnedSessionIds,
       },
       tables: {
         workspaces: {
